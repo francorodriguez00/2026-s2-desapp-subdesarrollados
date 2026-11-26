@@ -4,3 +4,6 @@ build/
 *.iml
 out/
 scraper/cache/
+logs/
+audit-ws.log
+
