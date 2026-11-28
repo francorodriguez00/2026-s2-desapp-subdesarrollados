@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 @Service
 public class PlayerService {
@@ -46,7 +47,7 @@ public class PlayerService {
         this.rateLimitBackoffMs = rateLimitBackoffMs;
     }
 
-    private void upsertPlayers(String leagueCode, List<PlayerSnapshot> incoming) {
+    private UpsertCount upsertPlayers(String leagueCode, List<PlayerSnapshot> incoming) {
         java.util.Map<Long, PlayerSnapshot> byExternalId = new java.util.LinkedHashMap<>();
         incoming.forEach(s -> byExternalId.put(s.externalId(), s));
 
@@ -55,7 +56,9 @@ public class PlayerService {
                 .collect(java.util.stream.Collectors.toMap(Player::getExternalId, java.util.function.Function.identity()));
 
         List<Player> toSave = new ArrayList<>();
-        List<Player> newPlayers = new ArrayList<>(); // Nuevo seguimiento
+        List<Player> newPlayers = new ArrayList<>();
+        int updated = 0;
+        int news = 0;
         for (PlayerSnapshot s : byExternalId.values()) {
             boolean isNew = !existing.containsKey(s.externalId());
             Player p = existing.getOrDefault(s.externalId(), new Player());
@@ -68,13 +71,20 @@ public class PlayerService {
             toSave.add(p);
             if (isNew) {
                 newPlayers.add(p);
+                news++;
+            } else {
+                updated++;
             }
         }
         playerRepository.saveAll(toSave);
-        newPlayers.forEach(tokenService::asignarTokens); // Solo a nuevos
+        newPlayers.forEach(tokenService::asignarTokens);
+        return new UpsertCount(news, updated);
     }
 
+    private record UpsertCount(int newCount, int updatedCount) {}
     private record PlayerSnapshot(Long externalId, String name, String position, String nationality, String team) {}
+
+    public record PlayerFetchResult(int newCount, int updatedCount, List<String> errorLeagues) {}
 
     public Page<Player> getPlayers(String league, String team, String position, String name, Pageable pageable) {
         String leagueCode = null;
@@ -103,9 +113,17 @@ public class PlayerService {
                 PlayerSpecs.withFilters(leagueCode, teamValue, positionValue, nameValue), pageable);
     }
 
-    public void fetchAndSavePlayers() {
-        for (League league : League.values()) {
+    public PlayerFetchResult fetchAndSavePlayers(Consumer<String> progress) {
+        int totalNew = 0;
+        int totalUpdated = 0;
+        List<String> errorLeagues = new ArrayList<>();
+        League[] leagues = League.values();
+        for (int i = 0; i < leagues.length; i++) {
+            League league = leagues[i];
             String leagueCode = league.name();
+            if (progress != null) {
+                progress.accept("Liga " + (i + 1) + "/" + leagues.length + ": " + leagueCode);
+            }
             try {
                 CompetitionTeamsDTO competition = fetch(API_URL + "/competitions/" + leagueCode + "/teams", CompetitionTeamsDTO.class);
                 
@@ -122,12 +140,21 @@ public class PlayerService {
                             }
                         }
                     }
-                    upsertPlayers(leagueCode, snapshots);
+                    UpsertCount count = upsertPlayers(leagueCode, snapshots);
+                    totalNew += count.newCount();
+                    totalUpdated += count.updatedCount();
                 }
             } catch (Exception e) {
                 log.error("Error fetching league " + leagueCode, e);
+                errorLeagues.add(leagueCode);
             }
         }
+        tokenService.sincronizarTodos();
+        return new PlayerFetchResult(totalNew, totalUpdated, errorLeagues);
+    }
+
+    public void fetchAndSavePlayers() {
+        fetchAndSavePlayers(msg -> {});
     }
 
     private <T> T fetch(String url, Class<T> type) {

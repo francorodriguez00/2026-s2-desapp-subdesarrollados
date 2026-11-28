@@ -69,7 +69,7 @@ public class AuthControllerTest {
             dto.setEmail("test@furbo.com");
             dto.setPassword("pass");
 
-            when(authService.login(any())).thenReturn(new com.furbo.adapter.dto.LoginResponseDTO("token-123", "Test User", "test@furbo.com"));
+            when(authService.login(any())).thenReturn(new com.furbo.adapter.dto.LoginResponseDTO("token-123", "Test User", "test@furbo.com", false));
 
             mockMvc.perform(post("/auth/login")
                     .contentType(MediaType.APPLICATION_JSON)
@@ -88,7 +88,6 @@ public class AuthControllerTest {
             mockMvc.perform(post("/auth/login")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.writeValueAsString(dto)))
-                    .andDo(result -> System.out.println("RESPONSE STATUS: " + result.getResponse().getStatus()))
                     .andExpect(status().isUnauthorized());
         }
     }

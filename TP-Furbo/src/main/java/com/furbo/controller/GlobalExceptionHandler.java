@@ -1,40 +1,136 @@
 package com.furbo.controller;
 
+import com.furbo.adapter.dto.ErrorResponseDTO;
+import com.furbo.exceptions.BusinessRuleException;
+import com.furbo.exceptions.ConflictException;
+import com.furbo.exceptions.InvalidCredentialsException;
 import com.furbo.exceptions.InvalidFilterException;
+import com.furbo.exceptions.NotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.Map;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.NoSuchElementException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ErrorResponseDTO> handleNotFound(NotFoundException e) {
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            HttpStatus.NOT_FOUND.value(),
+            e.getMessage(),
+            LocalDateTime.now(),
+            List.of()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ErrorResponseDTO> handleBusinessRule(BusinessRuleException e) {
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            HttpStatus.UNPROCESSABLE_ENTITY.value(),
+            e.getMessage(),
+            LocalDateTime.now(),
+            List.of()
+        );
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(error);
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ErrorResponseDTO> handleConflict(ConflictException e) {
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            HttpStatus.CONFLICT.value(),
+            e.getMessage(),
+            LocalDateTime.now(),
+            List.of()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ErrorResponseDTO> handleInvalidCredentials(InvalidCredentialsException e) {
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            HttpStatus.UNAUTHORIZED.value(),
+            e.getMessage(),
+            LocalDateTime.now(),
+            List.of()
+        );
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponseDTO> handleValidation(MethodArgumentNotValidException e) {
+        List<String> details = e.getBindingResult().getFieldErrors().stream()
+            .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
+            .toList();
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            HttpStatus.BAD_REQUEST.value(),
+            "Error de validación",
+            LocalDateTime.now(),
+            details
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<String> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body("Email already registered");
+    public ResponseEntity<ErrorResponseDTO> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            HttpStatus.CONFLICT.value(),
+            "Email already registered",
+            LocalDateTime.now(),
+            List.of()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
     @ExceptionHandler(InvalidFilterException.class)
-    public ResponseEntity<Map<String, String>> handle(InvalidFilterException e) {
-        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+    public ResponseEntity<ErrorResponseDTO> handle(InvalidFilterException e) {
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            HttpStatus.BAD_REQUEST.value(),
+            e.getMessage(),
+            LocalDateTime.now(),
+            List.of()
+        );
+        return ResponseEntity.badRequest().body(error);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handle(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(e.getMessage());
+    public ResponseEntity<ErrorResponseDTO> handle(IllegalArgumentException e) {
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            HttpStatus.BAD_REQUEST.value(),
+            e.getMessage() != null ? e.getMessage() : "Bad request",
+            LocalDateTime.now(),
+            List.of()
+        );
+        return ResponseEntity.badRequest().body(error);
     }
 
     @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<String> handle(IllegalStateException e) {
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(e.getMessage());
+    public ResponseEntity<ErrorResponseDTO> handle(IllegalStateException e) {
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            HttpStatus.UNPROCESSABLE_ENTITY.value(),
+            e.getMessage() != null ? e.getMessage() : "Unprocessable entity",
+            LocalDateTime.now(),
+            List.of()
+        );
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(error);
     }
     
-    @ExceptionHandler(java.util.NoSuchElementException.class)
-    public ResponseEntity<String> handle(java.util.NoSuchElementException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<ErrorResponseDTO> handle(NoSuchElementException e) {
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            HttpStatus.NOT_FOUND.value(),
+            "User not found",
+            LocalDateTime.now(),
+            List.of()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 }

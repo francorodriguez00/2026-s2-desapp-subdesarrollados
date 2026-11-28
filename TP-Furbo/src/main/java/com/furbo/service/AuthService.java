@@ -52,7 +52,8 @@ public class AuthService {
         if (userOpt.isPresent() && passwordHasher.verify(loginRequest.getPassword(), userOpt.get().getPassword())) {
             User user = userOpt.get();
             String token = jwtService.generateToken(user.getEmail());
-            return new LoginResponseDTO(token, user.getName(), user.getEmail());
+            Boolean isSuperuser = Boolean.TRUE.equals(user.getIsSuperuser());
+            return new LoginResponseDTO(token, user.getName(), user.getEmail(), isSuperuser);
         }
         throw new InvalidCredentialsException("Invalid credentials");
     }

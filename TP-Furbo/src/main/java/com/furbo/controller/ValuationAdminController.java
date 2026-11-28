@@ -1,11 +1,19 @@
 package com.furbo.controller;
 
+import com.furbo.adapter.dto.AdminJobDTO;
+import com.furbo.adapter.dto.ErrorResponseDTO;
 import com.furbo.model.StrategyConfig;
 import com.furbo.model.StrategyConfigData;
-import com.furbo.model.enums.QuoteTrigger;
 import com.furbo.service.QuotationService;
 import com.furbo.config.StrategyConfigValidator;
+import com.furbo.service.admin.AdminJobService;
+import com.furbo.service.admin.JobType;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -17,10 +25,12 @@ public class ValuationAdminController {
 
     private final QuotationService service;
     private final StrategyConfigValidator validator;
+    private final AdminJobService adminJobService;
 
-    public ValuationAdminController(QuotationService service, StrategyConfigValidator validator) {
+    public ValuationAdminController(QuotationService service, StrategyConfigValidator validator, AdminJobService adminJobService) {
         this.service = service;
         this.validator = validator;
+        this.adminJobService = adminJobService;
     }
 
     @GetMapping("/strategies")
@@ -53,8 +63,12 @@ public class ValuationAdminController {
 
     @PostMapping("/recalculate")
     @Operation(summary = "Recalcula todo")
-    public ResponseEntity<?> recalculate() {
-        service.recalculateAll(QuoteTrigger.MANUAL);
-        return ResponseEntity.ok().build();
+    @ApiResponses({
+        @ApiResponse(responseCode = "202", description = "Proceso iniciado correctamente", content = @Content(schema = @Schema(implementation = AdminJobDTO.class))),
+        @ApiResponse(responseCode = "409", description = "Ya hay un proceso en curso", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<AdminJobDTO> recalculate() {
+        AdminJobDTO job = adminJobService.startJob(JobType.RECALCULATE);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(job);
     }
 }

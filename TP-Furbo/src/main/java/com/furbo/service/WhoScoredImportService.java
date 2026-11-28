@@ -31,13 +31,18 @@ public class WhoScoredImportService {
         this.linkResolver = linkResolver;
     }
 
+    public record ImportResult(int newFiles, int updated, int unchanged, int filesRead) {}
+
     @Transactional
-    public void importLeague(String leagueDir) {
+    public ImportResult importLeague(String leagueDir) {
         log.info("Iniciando importación en {}", leagueDir);
-        Map<String, Map<String, Object>> mergedData = readAndMerge(leagueDir);
-        if (mergedData.isEmpty()) {
+        MergeResult mergeResult = readAndMerge(leagueDir);
+        Map<String, Map<String, Object>> mergedData = mergeResult.mergedData();
+        int filesRead = mergeResult.filesRead();
+
+        if (mergedData.isEmpty() || filesRead == 0) {
             log.warn("No se encontraron archivos JSON en la ruta absoluta: {}", new File(leagueDir).getAbsolutePath());
-            return;
+            return new ImportResult(0, 0, 0, 0);
         }
 
         List<PlayerSeasonStats> existingStats = repository.findAll();
@@ -139,29 +144,8 @@ public class WhoScoredImportService {
         
         log.info("Importación finalizada. Nuevas: {}, Actualizadas: {}, Sin cambios: {}. Outcomes: {}", 
             newFiles, updated, unchanged, outcomes);
-        
-        List<UnmatchedPlayerDTO> unmatched = toSave.stream()
-            .filter(s -> s.getPlayerId() == null)
-            .collect(Collectors.groupingBy(PlayerSeasonStats::getWhoscoredPlayerId))
-            .entrySet().stream()
-            .map(e -> {
-                PlayerSeasonStats best = e.getValue().stream().max(Comparator.comparingInt(s -> s.getMinsPlayed())).orElse(e.getValue().get(0));
-                return new UnmatchedPlayerDTO(String.valueOf(e.getKey()), best.getName(), best.getTeamName(), 
-                    best.getTournamentName(), best.getPositionText(), 
-                    e.getValue().stream().mapToInt(PlayerSeasonStats::getMinsPlayed).sum());
-            })
-            .sorted(Comparator.comparingInt(UnmatchedPlayerDTO::totalMinutes).reversed())
-            .limit(30)
-            .toList();
-        
-        log.info("Jugadores sin vincular totales: {}", unmatched.size());
-        for (UnmatchedPlayerDTO u : unmatched) {
-            log.info("Sin vincular -> {}", u);
-        }
-        log.info("Conflictos totales: {}", conflictsList.size());
-        for (ConflictInfo c : conflictsList) {
-            log.info("Conflicto -> {}", c);
-        }
+
+        return new ImportResult(newFiles, updated, unchanged, filesRead);
     }
 
     private String buildKey(Map<String, Object> row) {
@@ -172,7 +156,6 @@ public class WhoScoredImportService {
     private boolean updateFields(PlayerSeasonStats s, Map<String, Object> data) {
         boolean changed = false;
 
-        // Ratings & Stats
         double newRating = getDouble(data, "rating");
         if (!Objects.equals(s.getRating(), newRating)) { s.setRating(newRating); changed = true; }
 
@@ -245,7 +228,6 @@ public class WhoScoredImportService {
         double newPassSuccess = getDouble(data, "passSuccess");
         if (!Objects.equals(s.getPassSuccess(), newPassSuccess)) { s.setPassSuccess(newPassSuccess); changed = true; }
 
-        // General Info
         String newFirstName = (String) data.get("firstName");
         if (!Objects.equals(s.getFirstName(), newFirstName)) { s.setFirstName(newFirstName); changed = true; }
 
@@ -288,18 +270,24 @@ public class WhoScoredImportService {
         return changed;
     }
 
+    private record MergeResult(Map<String, Map<String, Object>> mergedData, int filesRead) {}
+
     @SuppressWarnings("unchecked")
-    private Map<String, Map<String, Object>> readAndMerge(String dir) {
+    private MergeResult readAndMerge(String dir) {
         Map<String, Map<String, Object>> mergedData = new HashMap<>();
         ObjectMapper mapper = new ObjectMapper();
-        int files = 0;
-        try (java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(new File(dir).toPath())) {
+        int filesRead = 0;
+        File dirFile = new File(dir);
+        if (!dirFile.exists() || !dirFile.isDirectory()) {
+            return new MergeResult(mergedData, 0);
+        }
+        try (java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(dirFile.toPath())) {
             List<java.nio.file.Path> pages = walk
                 .filter(java.nio.file.Files::isRegularFile)
                 .filter(p -> p.getFileName().toString().startsWith("page_") && p.getFileName().toString().endsWith(".json"))
                 .toList();
             for (java.nio.file.Path path : pages) {
-                files++;
+                filesRead++;
                 try {
                     Map<String, Object> data = mapper.readValue(path.toFile(), Map.class);
                     List<Map<String, Object>> players = (List<Map<String, Object>>) data.get("playerTableStats");
@@ -315,7 +303,7 @@ public class WhoScoredImportService {
                 } catch (Exception e) { log.error("Error leyendo {}", path, e); }
             }
         } catch (Exception e) { log.error("Error recorriendo {}", dir, e); }
-        return mergedData;
+        return new MergeResult(mergedData, filesRead);
     }
 
     private PlayerSeasonStats mapToEntity(Map<String, Object> data, LocalDateTime fetchedAt) {
@@ -398,8 +386,4 @@ public class WhoScoredImportService {
             (String)bestRow.get("firstName"), (String)bestRow.get("lastName"), 
             new ArrayList<>(teams), new ArrayList<>(tournaments), (String)bestRow.get("positionText"));
     }
-
-    // Clase interna para el reporte de jugadores sin vincular
-    private record UnmatchedPlayerDTO(String wsId, String name, String team, 
-        String tournamentName, String positionText, int totalMinutes) {}
 }

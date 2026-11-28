@@ -1,5 +1,6 @@
 package com.furbo.service;
 
+import com.furbo.exceptions.BusinessRuleException;
 import com.furbo.model.*;
 import com.furbo.model.enums.QuoteTrigger;
 import com.furbo.repository.*;
@@ -28,10 +29,12 @@ public class QuotationService {
         this.registry = sr;
     }
 
+    public record RecalculateResult(int quotedCount, int skippedCount, int discardedNullIdCount) {}
+
     @Transactional
-    public void recalculateAll(QuoteTrigger trigger) {
+    public RecalculateResult recalculateAll(QuoteTrigger trigger) {
         StrategyConfig activeCfg = configRepository.findByActiveTrue()
-                .orElseThrow(() -> new IllegalStateException("No active strategy config"));
+                .orElseThrow(() -> new BusinessRuleException("No hay una estrategia activa"));
         ValuationStrategy strategy = registry.get(activeCfg.getStrategyCode());
 
         int quotedCount = 0;
@@ -69,6 +72,8 @@ public class QuotationService {
         }
         log.info("Recálculo finalizado. Cotizados: {}, Sin cambios: {}, Descartados por playerId null: {}", 
             quotedCount, skippedCount, discardedNullIdCount);
+
+        return new RecalculateResult(quotedCount, skippedCount, discardedNullIdCount);
     }
 
     @Transactional
