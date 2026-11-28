@@ -43,12 +43,6 @@ public class QuotationService {
                 discardedNullIdCount++;
                 continue;
             }
-            Optional<PlayerQuote> last = quoteRepository.findFirstByPlayerIdOrderByCalculatedAtDescIdDesc(s.playerId());
-            if (last.isPresent() && last.get().getStrategyConfigId().equals(activeCfg.getId()) 
-                && Objects.equals(last.get().getStatsUpdatedAt(), s.updatedAt())) {
-                skippedCount++;
-                continue;
-            }
 
             QuoteResult res = strategy.evaluate(s, activeCfg.getConfigJson());
             if (res != null) {
@@ -59,7 +53,6 @@ public class QuotationService {
                         .strategyConfigId(activeCfg.getId())
                         .score(res.score())
                         .price(res.price())
-                        .statsUpdatedAt(s.updatedAt())
                         .calculatedAt(LocalDateTime.now())
                         .trigger(trigger)
                         .build();
@@ -67,8 +60,8 @@ public class QuotationService {
                 quotedCount++;
             }
         }
-        log.info("Recálculo finalizado. Cotizados: {}, Sin cambios: {}, Descartados por playerId null: {}", 
-            quotedCount, skippedCount, discardedNullIdCount);
+        log.info("Recálculo finalizado. Cotizados: {}, Descartados por playerId null: {}", 
+            quotedCount, discardedNullIdCount);
     }
 
     @Transactional

@@ -9,6 +9,5 @@ public record PlayerQuoteDTO(
     BigDecimal score,
     String strategyCode,
     Integer strategyVersion,
-    LocalDateTime calculatedAt,
-    LocalDateTime statsUpdatedAt
+    LocalDateTime calculatedAt
 ) {}
