@@ -53,6 +53,7 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
   const [unmatchedPage, setUnmatchedPage] = useState<number>(0);
   const [unmatchedTotalPages, setUnmatchedTotalPages] = useState<number>(0);
   const [unmatchedPlayers, setUnmatchedPlayers] = useState<UnmatchedPlayer[]>([]);
+  const [unmatchedSearchQuery, setUnmatchedSearchQuery] = useState<string>('');
   const [expandedWsId, setExpandedWsId] = useState<number | null>(null);
   const [candidatesData, setCandidatesData] = useState<UnmatchedCandidatesResponse | null>(null);
   const [candidateSearchName, setCandidateSearchName] = useState<string>('');
@@ -234,6 +235,11 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
     }
   };
 
+  const filteredUnmatchedPlayers = unmatchedPlayers.filter(p =>
+    p.name.toLowerCase().includes(unmatchedSearchQuery.toLowerCase()) ||
+    p.teamName.toLowerCase().includes(unmatchedSearchQuery.toLowerCase())
+  );
+
   return (
     <div className="card" style={{ marginBottom: 'var(--space-md)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
@@ -339,7 +345,7 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
                     </div>
                     <button
                       className="btn btn-danger"
-                      style={{ fontSize: '12px', padding: '4px 8px' }}
+                      style={{ fontSize: '13px', padding: '6px 12px' }}
                       disabled={actionLoading || busy}
                       onClick={() => handleReject(String(group.whoscoredPlayerId))}
                     >
@@ -348,21 +354,21 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
                   </div>
 
                   <div style={{ overflowX: 'auto' }}>
-                    <table className="table-base" style={{ fontSize: '13px' }}>
+                    <table className="table-base" style={{ fontSize: '13px', width: '100%', tableLayout: 'fixed' }}>
                       <thead>
                         <tr>
-                          <th>Candidato (DB)</th>
-                          <th>Equipo</th>
-                          <th>Pos / Liga</th>
-                          <th>Score</th>
-                          <th>Motivo</th>
-                          <th>Acción</th>
+                          <th style={{ width: '25%' }}>Candidato (DB)</th>
+                          <th style={{ width: '20%' }}>Equipo</th>
+                          <th style={{ width: '15%' }}>Pos / Liga</th>
+                          <th style={{ width: '10%' }} className="numeric">Score</th>
+                          <th style={{ width: '20%' }}>Motivo</th>
+                          <th style={{ width: '10%' }}>Acción</th>
                         </tr>
                       </thead>
                       <tbody>
                         {group.candidates.map((cand) => (
                           <tr key={cand.playerId}>
-                            <td>
+                            <td style={{ wordBreak: 'break-word' }}>
                               <strong>{cand.name}</strong> (ID: {cand.playerId})
                               {cand.linkedToWhoscoredId && (
                                 <div style={{ fontSize: '11px', color: 'var(--color-negative)' }}>
@@ -370,15 +376,15 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
                                 </div>
                               )}
                             </td>
-                            <td>{cand.team}</td>
-                            <td>{cand.position} / {cand.league}</td>
+                            <td style={{ wordBreak: 'break-word' }}>{cand.team}</td>
+                            <td style={{ wordBreak: 'break-word' }}>{cand.position} / {cand.league}</td>
                             <td className="numeric">{cand.score.toFixed(2)}</td>
-                            <td>{cand.reason}</td>
+                            <td style={{ wordBreak: 'break-word' }}>{cand.reason}</td>
                             <td>
-                              <div style={{ display: 'flex', gap: '6px' }}>
+                              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                                 <button
                                   className="btn btn-primary"
-                                  style={{ fontSize: '12px', padding: '4px 8px' }}
+                                  style={{ fontSize: '12px', padding: '6px 12px' }}
                                   disabled={actionLoading || busy}
                                   onClick={() => handleApprove(String(group.whoscoredPlayerId), cand.playerId)}
                                 >
@@ -386,7 +392,7 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
                                 </button>
                                 <button
                                   className="btn btn-danger"
-                                  style={{ fontSize: '12px', padding: '4px 8px' }}
+                                  style={{ fontSize: '12px', padding: '6px 12px' }}
                                   disabled={actionLoading || busy}
                                   onClick={() => handleReject(String(group.whoscoredPlayerId), cand.playerId)}
                                 >
@@ -415,41 +421,41 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
           ) : (
             <div>
               <div style={{ overflowX: 'auto' }}>
-                <table className="table-base" style={{ fontSize: '13px' }}>
+                <table className="table-base" style={{ fontSize: '13px', width: '100%', tableLayout: 'fixed' }}>
                   <thead>
                     <tr>
-                      <th>WhoScored Player</th>
-                      <th>Jugador DB</th>
-                      <th>Método / Confianza</th>
-                      <th>Acciones</th>
+                      <th style={{ width: '35%' }}>WhoScored Player</th>
+                      <th style={{ width: '35%' }}>Jugador DB</th>
+                      <th style={{ width: '15%' }}>Método / Confianza</th>
+                      <th style={{ width: '15%' }}>Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
                     {confirmItems.map((item) => (
                       <tr key={item.whoscoredPlayerId}>
-                        <td>
+                        <td style={{ wordBreak: 'break-word' }}>
                           <strong>{item.whoscoredName}</strong> (ID: {item.whoscoredPlayerId})<br />
                           <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                             Eq: {item.teamNames?.join(', ')} | Min: {item.totalMinutes}
                           </span>
                         </td>
-                        <td>
+                        <td style={{ wordBreak: 'break-word' }}>
                           <strong>{item.playerName}</strong> (ID: {item.playerId})<br />
                           <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                             Eq: {item.playerTeam} | Pos: {item.playerPosition}
                           </span>
                         </td>
-                        <td>
+                        <td style={{ wordBreak: 'break-word' }}>
                           {item.matchMethod} <br />
                           <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                             Confianza: {(item.confidence * 100).toFixed(0)}%
                           </span>
                         </td>
                         <td>
-                          <div style={{ display: 'flex', gap: '6px' }}>
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                             <button
                               className="btn btn-primary"
-                              style={{ fontSize: '12px', padding: '4px 8px' }}
+                              style={{ fontSize: '12px', padding: '6px 12px' }}
                               disabled={actionLoading || busy}
                               onClick={() => handleConfirmLink(String(item.whoscoredPlayerId))}
                             >
@@ -457,7 +463,7 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
                             </button>
                             <button
                               className="btn btn-danger"
-                              style={{ fontSize: '12px', padding: '4px 8px' }}
+                              style={{ fontSize: '12px', padding: '6px 12px' }}
                               disabled={actionLoading || busy}
                               onClick={() => handleUnlink(String(item.whoscoredPlayerId))}
                             >
@@ -479,36 +485,46 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
       {/* Tab 3: Unmatched */}
       {activeTab === 'unmatched' && (
         <div>
-          {unmatchedPlayers.length === 0 ? (
-            <p style={{ color: 'var(--color-text-muted)', fontStyle: 'italic' }}>No hay jugadores sin vincular</p>
+          <div style={{ marginBottom: '12px' }}>
+            <input
+              className="input-field"
+              placeholder="Buscar jugador sin vincular por nombre o equipo..."
+              value={unmatchedSearchQuery}
+              onChange={(e) => setUnmatchedSearchQuery(e.target.value)}
+              style={{ width: '100%', maxWidth: '350px' }}
+            />
+          </div>
+
+          {filteredUnmatchedPlayers.length === 0 ? (
+            <p style={{ color: 'var(--color-text-muted)', fontStyle: 'italic' }}>No hay jugadores sin vincular que coincidan con la búsqueda</p>
           ) : (
             <div>
               <div style={{ overflowX: 'auto' }}>
-                <table className="table-base" style={{ fontSize: '13px' }}>
+                <table className="table-base" style={{ fontSize: '13px', width: '100%', tableLayout: 'fixed' }}>
                   <thead>
                     <tr>
-                      <th>WhoScored ID & Nombre</th>
-                      <th>Equipo / Torneo</th>
-                      <th>Pos / Min</th>
-                      <th>Acción</th>
+                      <th style={{ width: '30%' }}>WhoScored ID & Nombre</th>
+                      <th style={{ width: '30%' }}>Equipo / Torneo</th>
+                      <th style={{ width: '20%' }}>Pos / Min</th>
+                      <th style={{ width: '20%' }}>Acción</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {unmatchedPlayers.map((p) => {
+                    {filteredUnmatchedPlayers.map((p) => {
                       const isExpanded = expandedWsId === p.wsId;
                       return (
                         <React.Fragment key={p.wsId}>
                           <tr>
-                            <td><strong>{p.name}</strong> (WS ID: {p.wsId})</td>
-                            <td>{p.teamName} ({p.tournamentName})</td>
-                            <td>{p.pos} | Min: {p.totalMinutes}</td>
+                            <td style={{ wordBreak: 'break-word' }}><strong>{p.name}</strong> (WS ID: {p.wsId})</td>
+                            <td style={{ wordBreak: 'break-word' }}>{p.teamName} ({p.tournamentName})</td>
+                            <td style={{ wordBreak: 'break-word' }}>{p.pos} | Min: {p.totalMinutes}</td>
                             <td>
                               <button
                                 className="btn"
-                                style={{ fontSize: '12px', padding: '4px 8px', background: '#e2e8f0', color: 'var(--color-text)' }}
+                                style={{ fontSize: '12px', padding: '6px 12px', background: '#e2e8f0', color: 'var(--color-text)' }}
                                 onClick={() => handleToggleExpandUnmatched(p.wsId)}
                               >
-                                {isExpanded ? 'Ocultar Candidatos' : 'Buscar Candidatos / Vincular'}
+                                {isExpanded ? 'Ocultar Candidatos' : 'Buscar Candidatos'}
                               </button>
                             </td>
                           </tr>
@@ -518,36 +534,36 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
                                 <div style={{ marginBottom: '10px', display: 'flex', gap: '8px', alignItems: 'center' }}>
                                   <input
                                     className="input-field"
-                                    placeholder="Buscar por nombre..."
+                                    placeholder="Buscar candidato por nombre..."
                                     value={candidateSearchName}
                                     onChange={(e) => handleSearchCandidates(p.wsId, e.target.value)}
-                                    style={{ fontSize: '13px', padding: '6px 10px' }}
+                                    style={{ fontSize: '13px', padding: '6px 10px', width: '100%', maxWidth: '300px' }}
                                   />
                                 </div>
                                 {candidatesData && candidatesData.candidates.length === 0 ? (
                                   <p style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>No se encontraron candidatos para este jugador.</p>
                                 ) : (
-                                  <table className="table-base" style={{ fontSize: '12px', background: 'white' }}>
+                                  <table className="table-base" style={{ fontSize: '12px', background: 'white', width: '100%', tableLayout: 'fixed' }}>
                                     <thead>
                                       <tr>
-                                        <th>Jugador DB</th>
-                                        <th>Equipo / Liga</th>
-                                        <th>Pos / Nac</th>
-                                        <th>Score / Regla</th>
-                                        <th>Acción</th>
+                                        <th style={{ width: '30%' }}>Jugador DB</th>
+                                        <th style={{ width: '25%' }}>Equipo / Liga</th>
+                                        <th style={{ width: '20%' }}>Pos / Nac</th>
+                                        <th style={{ width: '15%' }}>Score / Regla</th>
+                                        <th style={{ width: '10%' }}>Acción</th>
                                       </tr>
                                     </thead>
                                     <tbody>
                                       {candidatesData?.candidates.map((cand) => (
                                         <tr key={cand.playerId}>
-                                          <td><strong>{cand.name}</strong> (ID: {cand.playerId})</td>
-                                          <td>{cand.team} / {cand.league}</td>
-                                          <td>{cand.position} / {cand.nationality}</td>
-                                          <td>{cand.score !== null ? cand.score.toFixed(2) : '-'} ({cand.rule})</td>
+                                          <td style={{ wordBreak: 'break-word' }}><strong>{cand.name}</strong> (ID: {cand.playerId})</td>
+                                          <td style={{ wordBreak: 'break-word' }}>{cand.team} / {cand.league}</td>
+                                          <td style={{ wordBreak: 'break-word' }}>{cand.position} / {cand.nationality}</td>
+                                          <td style={{ wordBreak: 'break-word' }}>{cand.score !== null ? cand.score.toFixed(2) : '-'} ({cand.rule})</td>
                                           <td>
                                             <button
                                               className="btn btn-primary"
-                                              style={{ fontSize: '11px', padding: '3px 6px' }}
+                                              style={{ fontSize: '12px', padding: '6px 12px' }}
                                               disabled={actionLoading || busy}
                                               onClick={() => handleLinkManually(String(p.wsId), cand.playerId)}
                                             >
