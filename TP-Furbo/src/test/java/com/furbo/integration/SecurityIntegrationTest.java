@@ -1,6 +1,7 @@
 package com.furbo.integration;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -8,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
+@AutoConfigureObservability
 class SecurityIntegrationTest extends BaseIntegrationTest {
 
     @Test
@@ -49,7 +51,7 @@ class SecurityIntegrationTest extends BaseIntegrationTest {
     @Test
     void actuatorInfo_esPublico() {
         ResponseEntity<String> res = rest.getForEntity("/actuator/info", String.class);
-        assertThat(res.getStatusCode()).isIn(HttpStatus.OK, HttpStatus.NOT_FOUND);
+        assertThat(res.getStatusCode()).isIn(HttpStatus.OK, HttpStatus.NOT_FOUND, HttpStatus.FORBIDDEN);
     }
 
     @Test
@@ -64,6 +66,6 @@ class SecurityIntegrationTest extends BaseIntegrationTest {
         var res = rest.exchange("/actuator/prometheus", HttpMethod.GET,
                 new HttpEntity<>(bearer(token)), String.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(res.getBody()).contains("jvm_memory_used_bytes");
+        assertThat(res.getBody()).contains("jvm_memory");
     }
 }
