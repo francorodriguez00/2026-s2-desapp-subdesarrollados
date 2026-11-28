@@ -9,6 +9,8 @@ import TransactionsPage from './pages/TransactionsPage';
 import OperationsPage from './pages/OperationsPage';
 import { useEffect, useState } from 'react';
 import { depositCredits, getPortfolio } from './api/userService';
+import { isSuperuser } from './api/authService';
+import { AdminPanel } from './components/admin/AdminPanel';
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
   return sessionStorage.getItem('token') ? children : <Navigate to="/login" />;
@@ -49,6 +51,7 @@ const HomePage = () => {
           <input className="input-field" type="number" value={deposito} onChange={(e) => setDeposito(Number(e.target.value))} />
           <button className="btn btn-primary" onClick={handleDeposit}>Depositar Créditos</button>
       </div>
+      {isSuperuser() && <AdminPanel />}
     </div>
   );
 };
