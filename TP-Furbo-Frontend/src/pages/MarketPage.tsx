@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { getPlayers, getPlayerDetail } from '../api/playerService';
 import { createOrder } from '../api/orderService';
 import { getPrice, getOrderBook, getLastTrade } from '../api/marketService';
@@ -26,6 +26,20 @@ export default function MarketPage() {
   const [nameSearch, setNameSearch] = useState('');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const selectedPlayerName = selectedPlayer?.name || players.find(p => p.id === playerId)?.name || (playerId ? `Jugador #${playerId}` : 'Seleccionar jugador');
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const currentEffectivePrice = orderType === 'LIMIT' && limitPrice !== '' ? Number(limitPrice) : (price || 0);
   const subtotal = currentEffectivePrice * quantity;
@@ -35,6 +49,7 @@ export default function MarketPage() {
   useEffect(() => {
     if (initialPlayerId) {
         getPlayerDetail(initialPlayerId).then(p => {
+            setSelectedPlayer(p);
             setPlayers(prev => prev.find(pl => pl.id === p.id) ? prev : [p, ...prev]);
         });
     }
@@ -116,23 +131,80 @@ export default function MarketPage() {
       
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <input 
+          <div ref={dropdownRef} style={{ position: 'relative' }}>
+            <div 
+              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
               className="input-field"
-              placeholder="Buscar jugador..." 
-              value={nameSearch} 
-              onChange={(e) => { setNameSearch(e.target.value); setPage(0); }} 
-          />
-          
-          <select 
-            className="input-field"
-            onChange={(e) => setPlayerId(e.target.value === '' ? '' : Number(e.target.value))} 
-            value={playerId === '' ? '' : playerId}
-          >
-            <option value="">Seleccionar jugador</option>
-            {players.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-          
-          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+              style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+            >
+              <span>{playerId !== '' ? `Seleccionado: ${selectedPlayerName}` : 'Seleccionar jugador...'}</span>
+              <span>▼</span>
+            </div>
+
+            {isDropdownOpen && (
+              <div style={{
+                position: 'absolute',
+                top: '100%',
+                left: 0,
+                right: 0,
+                backgroundColor: 'var(--color-surface, #ffffff)',
+                color: 'var(--color-text, #1e293b)',
+                border: '1px solid var(--color-border, #e2e8f0)',
+                borderRadius: '4px',
+                zIndex: 100,
+                padding: '10px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                marginTop: '4px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px'
+              }}>
+                <input 
+                    className="input-field"
+                    placeholder="Escribe para buscar jugador..." 
+                    value={nameSearch}
+                    autoFocus
+                    onFocus={() => setIsDropdownOpen(true)}
+                    onChange={(e) => { 
+                      setNameSearch(e.target.value); 
+                      setPage(0); 
+                      setIsDropdownOpen(true); 
+                    }} 
+                />
+
+                <div style={{ maxHeight: '200px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div 
+                    onClick={() => { setPlayerId(''); setSelectedPlayer(null); setIsDropdownOpen(false); }}
+                    style={{ padding: '6px 8px', cursor: 'pointer', borderRadius: '4px', color: 'var(--color-text-muted, #64748b)' }}
+                  >
+                    -- Ninguno / Deseleccionar --
+                  </div>
+                  {players.map(p => (
+                    <div 
+                      key={p.id}
+                      onClick={() => { setPlayerId(p.id); setSelectedPlayer(p); setIsDropdownOpen(false); }}
+                      style={{
+                        padding: '6px 8px',
+                        cursor: 'pointer',
+                        backgroundColor: playerId === p.id ? 'var(--color-primary, #3b82f6)' : 'transparent',
+                        borderRadius: '4px',
+                        color: playerId === p.id ? '#fff' : 'inherit'
+                      }}
+                    >
+                      {p.name} ({p.team || 'Sin equipo'} - {p.position || 'N/A'})
+                    </div>
+                  ))}
+                  {players.length === 0 && (
+                    <div style={{ padding: '8px', textAlign: 'center', color: '#64748b' }}>No se encontraron jugadores</div>
+                  )}
+                </div>
+                
+                <div style={{ borderTop: '1px solid var(--color-border, #e2e8f0)', paddingTop: '8px' }}>
+                  <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+                </div>
+              </div>
+            )}
+          </div>
 
           {price !== null && <p>Cotización de referencia: <strong>${price}</strong></p>}
           {lastTrade !== null && <p>Último precio operado: <strong>${lastTrade}</strong></p>}
