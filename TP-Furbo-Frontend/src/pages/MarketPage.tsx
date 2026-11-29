@@ -5,6 +5,7 @@ import { getPrice, getOrderBook, getLastTrade } from '../api/marketService';
 import type { Player } from '../types/player';
 import type { OrderBook } from '../api/marketService';
 import { Pagination } from '../components/Pagination';
+import { NumberInput } from '../components/NumberInput';
 import { useSearchParams } from 'react-router-dom';
 
 export default function MarketPage() {
@@ -229,17 +230,22 @@ export default function MarketPage() {
             </div>
 
             {orderType === 'LIMIT' && (
-              <input 
-                className="input-field"
-                type="number" 
-                step="0.01" 
+              <NumberInput 
+                min={0}
+                step={0.01}
                 placeholder="Precio límite (±50% banda)" 
                 value={limitPrice} 
-                onChange={(e) => setLimitPrice(e.target.value === '' ? '' : Number(e.target.value))} 
+                onChange={(val) => setLimitPrice(val)} 
               />
             )}
 
-            <input className="input-field" type="number" min="1" placeholder="Cantidad" value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} />
+            <NumberInput 
+              min={1}
+              step={1}
+              placeholder="Cantidad" 
+              value={quantity} 
+              onChange={(val) => setQuantity(val === '' ? 1 : Number(val))} 
+            />
             
             {subtotal > 0 && (
                 <div className="card" style={{ padding: '10px' }}>

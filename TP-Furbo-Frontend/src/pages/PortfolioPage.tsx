@@ -91,9 +91,9 @@ export default function PortfolioPage() {
               </tbody>
             </table>
             
-            <div style={{ textAlign: 'right', padding: '8px 12px', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', border: '1px solid var(--color-border)', display: 'flex', justifyContent: 'flex-end', gap: '20px', fontSize: '0.9rem' }}>
-              <span><strong>Saldo Disponible:</strong> {portfolio?.saldoDisponible} créditos</span>
-              <span><strong>Total Invertido:</strong> {portfolio?.totalInvertido} créditos</span>
+            <div style={{ textAlign: 'right', padding: '8px 12px', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', border: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', fontSize: '0.9rem' }}>
+              <div><strong>Saldo Disponible:</strong> {portfolio?.saldoDisponible} créditos</div>
+              <div><strong>Total Invertido:</strong> {portfolio?.totalInvertido} créditos</div>
             </div>
           </div>
 

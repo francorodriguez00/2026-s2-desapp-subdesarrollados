@@ -9,6 +9,7 @@ import TransactionsPage from './pages/TransactionsPage';
 import OperationsPage from './pages/OperationsPage';
 import { useEffect, useState } from 'react';
 import { depositCredits, getPortfolio } from './api/userService';
+import { NumberInput } from './components/NumberInput';
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
   return sessionStorage.getItem('token') ? children : <Navigate to="/login" />;
@@ -45,16 +46,13 @@ const HomePage = () => {
         <p>Créditos Invertidos: {data ? `${data.totalInvertido.toFixed(2)} créditos` : '...'}</p>
         <p><strong>Total Valorizado: {data ? `${(data.balance + data.totalInvertido).toFixed(2)} créditos` : '...'}</strong></p>
       </div>
-      <div style={{ marginTop: 'var(--space-sm)', display: 'flex', gap: '8px' }}>
-          <input 
-              className="input-field" 
-              type="number" 
-              min="0" 
+      <div style={{ marginTop: 'var(--space-sm)', display: 'flex', gap: '8px', maxWidth: '300px' }}>
+          <NumberInput 
+              min={0}
               value={deposito} 
-              onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
-              onChange={(e) => setDeposito(Math.max(0, Number(e.target.value)))} 
+              onChange={(val) => setDeposito(val === '' ? 0 : val)} 
           />
-          <button className="btn btn-primary" onClick={handleDeposit}>Depositar Créditos</button>
+          <button className="btn btn-primary" onClick={handleDeposit}>Depositar</button>
       </div>
     </div>
   );
