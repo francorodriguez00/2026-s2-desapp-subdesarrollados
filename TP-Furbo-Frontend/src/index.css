@@ -82,3 +82,13 @@ h3 { font-size: 1.2rem; margin: var(--space-md) 0; }
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--color-border);
 }
+
+/* Ocultar flechas nativas en inputs tipo número */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}

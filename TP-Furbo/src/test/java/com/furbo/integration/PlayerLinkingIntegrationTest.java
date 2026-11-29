@@ -58,7 +58,7 @@ class PlayerLinkingIntegrationTest {
     }
 
     private void createMockPageJson(String filename, long playerId, String name, String teamName, int minsPlayed, double tacklePerGame) throws Exception {
-        String json = """
+        String json = String.format(java.util.Locale.US, """
             {
               "playerTableStats": [
                 {
@@ -107,7 +107,7 @@ class PlayerLinkingIntegrationTest {
                 }
               ]
             }
-            """.formatted(playerId, name, teamName, minsPlayed, tacklePerGame);
+            """, playerId, name, teamName, minsPlayed, tacklePerGame);
 
         Path pageFile = tempLeagueDir.resolve(filename);
         Files.writeString(pageFile, json);
