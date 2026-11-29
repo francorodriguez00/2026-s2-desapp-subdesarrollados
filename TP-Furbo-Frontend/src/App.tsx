@@ -46,7 +46,14 @@ const HomePage = () => {
         <p><strong>Total Valorizado: {data ? `${(data.balance + data.totalInvertido).toFixed(2)} créditos` : '...'}</strong></p>
       </div>
       <div style={{ marginTop: 'var(--space-sm)', display: 'flex', gap: '8px' }}>
-          <input className="input-field" type="number" value={deposito} onChange={(e) => setDeposito(Number(e.target.value))} />
+          <input 
+              className="input-field" 
+              type="number" 
+              min="0" 
+              value={deposito} 
+              onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
+              onChange={(e) => setDeposito(Math.max(0, Number(e.target.value)))} 
+          />
           <button className="btn btn-primary" onClick={handleDeposit}>Depositar Créditos</button>
       </div>
     </div>
