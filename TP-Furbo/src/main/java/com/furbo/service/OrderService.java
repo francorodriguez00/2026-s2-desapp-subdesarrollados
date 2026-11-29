@@ -2,6 +2,7 @@ package com.furbo.service;
 
 import com.furbo.model.*;
 import com.furbo.repository.*;
+import com.furbo.service.metrics.FurboMetrics;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ public class OrderService {
     @Autowired private PosicionPorJugadorRepository posicionRepository;
     @Autowired private PlayerRepository playerRepository;
     @Autowired private PriceProvider priceProvider;
+    @Autowired(required = false) private FurboMetrics furboMetrics;
 
     @Transactional
     public OrderResultDTO createOrder(Long userId, Long playerId, Order.OrderSide side, Order.OrderType type, BigDecimal inputPrice, int quantity) {
@@ -98,6 +100,9 @@ public class OrderService {
         order.setCreatedAt(LocalDateTime.now());
 
         order = orderRepository.save(order);
+        if (furboMetrics != null) {
+            furboMetrics.recordOrderCreated(side.name(), type.name());
+        }
 
         List<Trade> trades = matchOrder(order, java.util.UUID.randomUUID().toString());
 
@@ -382,7 +387,11 @@ public class OrderService {
         trade.setCommissionBuyer(buyerCommission);
         trade.setCommissionSeller(sellerCommission);
         trade.setCreatedAt(LocalDateTime.now());
-        return tradeRepository.save(trade);
+        Trade savedTrade = tradeRepository.save(trade);
+        if (furboMetrics != null) {
+            furboMetrics.recordTradeExecuted(executionPrice.multiply(BigDecimal.valueOf(quantity)));
+        }
+        return savedTrade;
     }
 
     private Trade executeSellTrade(Order sellOrder, Order buyerOrder, int quantity, BigDecimal executionPrice, String operationId) {
@@ -457,7 +466,11 @@ public class OrderService {
         trade.setCommissionBuyer(buyerCommission);
         trade.setCommissionSeller(sellerCommission);
         trade.setCreatedAt(LocalDateTime.now());
-        return tradeRepository.save(trade);
+        Trade savedTrade = tradeRepository.save(trade);
+        if (furboMetrics != null) {
+            furboMetrics.recordTradeExecuted(executionPrice.multiply(BigDecimal.valueOf(quantity)));
+        }
+        return savedTrade;
     }
 
     public static class SellSource {

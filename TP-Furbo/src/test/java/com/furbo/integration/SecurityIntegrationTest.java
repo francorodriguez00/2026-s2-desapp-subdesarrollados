@@ -64,7 +64,7 @@ class SecurityIntegrationTest extends BaseIntegrationTest {
     void actuatorPrometheus_conToken_esExitoso() {
         String token = login(registrarUsuario());
         var res = rest.exchange("/actuator/prometheus", HttpMethod.GET,
-                new HttpEntity<>(bearer(token)), String.class);
+                new HttpEntity<>(null, bearer(token)), String.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(res.getBody()).contains("jvm_memory");
     }

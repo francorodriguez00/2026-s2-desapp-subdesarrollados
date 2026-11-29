@@ -27,4 +27,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByUserIdAndStatusIn(Long userId, List<Order.OrderStatus> statuses);
 
     List<Order> findByPlayerIdAndStatusIn(Long playerId, List<Order.OrderStatus> statuses);
+
+    long countByStatusInAndSide(List<Order.OrderStatus> statuses, Order.OrderSide side);
 }

@@ -1,8 +1,8 @@
 package com.furbo.controller;
 
 import com.furbo.adapter.dto.*;
+import com.furbo.model.enums.JobType;
 import com.furbo.service.admin.AdminJobService;
-import com.furbo.service.admin.JobType;
 import com.furbo.service.matching.PlayerLinkAdminService;
 import com.furbo.service.matching.PlayerLinkService;
 import io.swagger.v3.oas.annotations.Operation;

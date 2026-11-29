@@ -1,7 +1,7 @@
 package com.furbo.adapter.dto;
 
-import com.furbo.service.admin.JobStatus;
-import com.furbo.service.admin.JobType;
+import com.furbo.model.enums.JobStatus;
+import com.furbo.model.enums.JobType;
 
 import java.time.LocalDateTime;
 import java.util.List;

@@ -4,6 +4,8 @@ import com.furbo.adapter.dto.AdminJobDTO;
 import com.furbo.adapter.dto.AdminJobsStatusDTO;
 import com.furbo.config.ScraperProperties;
 import com.furbo.exceptions.ConflictException;
+import com.furbo.model.enums.JobStatus;
+import com.furbo.model.enums.JobType;
 import com.furbo.service.PlayerService;
 import com.furbo.service.QuotationService;
 import com.furbo.service.WhoScoredImportService;

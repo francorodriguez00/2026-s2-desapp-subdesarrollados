@@ -7,6 +7,7 @@ import com.furbo.repository.*;
 import com.furbo.service.valuation.*;
 import com.furbo.model.quoteStrategy.StrategyRegistry;
 import com.furbo.model.quoteStrategy.ValuationStrategy;
+import com.furbo.service.metrics.FurboMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -21,52 +22,58 @@ public class QuotationService {
     private final PlayerQuoteRepository quoteRepository;
     private final PlayerStatsSource statsSource;
     private final StrategyRegistry registry;
+    private final FurboMetrics furboMetrics;
 
-    public QuotationService(StrategyConfigRepository cr, PlayerQuoteRepository qr, PlayerStatsSource ss, StrategyRegistry sr) {
+    public QuotationService(StrategyConfigRepository cr, PlayerQuoteRepository qr, PlayerStatsSource ss, StrategyRegistry sr, FurboMetrics fm) {
         this.configRepository = cr;
         this.quoteRepository = qr;
         this.statsSource = ss;
         this.registry = sr;
+        this.furboMetrics = fm;
     }
 
     public record RecalculateResult(int quotedCount, int skippedCount, int discardedNullIdCount) {}
 
     @Transactional
     public RecalculateResult recalculateAll(QuoteTrigger trigger) {
-        StrategyConfig activeCfg = configRepository.findByActiveTrue()
-                .orElseThrow(() -> new BusinessRuleException("No hay una estrategia activa"));
-        ValuationStrategy strategy = registry.get(activeCfg.getStrategyCode());
+        String triggerName = trigger != null ? trigger.name() : "MANUAL";
+        return furboMetrics.recordRecalculation(triggerName, () -> {
+            StrategyConfig activeCfg = configRepository.findByActiveTrue()
+                    .orElseThrow(() -> new BusinessRuleException("No hay una estrategia activa"));
+            ValuationStrategy strategy = registry.get(activeCfg.getStrategyCode());
 
-        int quotedCount = 0;
-        int skippedCount = 0;
-        int discardedNullIdCount = 0;
+            int quotedCount = 0;
+            int skippedCount = 0;
+            int discardedNullIdCount = 0;
 
-        for (PlayerStatsSnapshot s : statsSource.findAll()) {
-            if (s.playerId() == null) {
-                discardedNullIdCount++;
-                continue;
+            for (PlayerStatsSnapshot s : statsSource.findAll()) {
+                if (s.playerId() == null) {
+                    discardedNullIdCount++;
+                    continue;
+                }
+
+                QuoteResult res = strategy.evaluate(s, activeCfg.getConfigJson());
+                if (res != null) {
+                    PlayerQuote q = PlayerQuote.builder()
+                            .playerId(s.playerId())
+                            .strategyCode(activeCfg.getStrategyCode())
+                            .strategyVersion(activeCfg.getVersion())
+                            .strategyConfigId(activeCfg.getId())
+                            .score(res.score())
+                            .price(res.price())
+                            .calculatedAt(LocalDateTime.now())
+                            .trigger(trigger)
+                            .build();
+                    quoteRepository.save(q);
+                    furboMetrics.recordQuoteCreated(activeCfg.getStrategyCode());
+                    quotedCount++;
+                }
             }
+            log.info("Recálculo finalizado. Cotizados: {}, Sin cambios: {}, Descartados por playerId null: {}", 
+                quotedCount, skippedCount, discardedNullIdCount);
 
-            QuoteResult res = strategy.evaluate(s, activeCfg.getConfigJson());
-            if (res != null) {
-                PlayerQuote q = PlayerQuote.builder()
-                        .playerId(s.playerId())
-                        .strategyCode(activeCfg.getStrategyCode())
-                        .strategyVersion(activeCfg.getVersion())
-                        .strategyConfigId(activeCfg.getId())
-                        .score(res.score())
-                        .price(res.price())
-                        .calculatedAt(LocalDateTime.now())
-                        .trigger(trigger)
-                        .build();
-                quoteRepository.save(q);
-                quotedCount++;
-            }
-        }
-        log.info("Recálculo finalizado. Cotizados: {}, Sin cambios: {}, Descartados por playerId null: {}", 
-            quotedCount, skippedCount, discardedNullIdCount);
-
-        return new RecalculateResult(quotedCount, skippedCount, discardedNullIdCount);
+            return new RecalculateResult(quotedCount, skippedCount, discardedNullIdCount);
+        });
     }
 
     @Transactional

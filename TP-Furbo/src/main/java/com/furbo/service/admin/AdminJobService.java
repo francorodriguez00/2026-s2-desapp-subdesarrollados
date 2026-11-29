@@ -5,6 +5,9 @@ import com.furbo.adapter.dto.AdminJobsStatusDTO;
 import com.furbo.adapter.dto.JobStepDTO;
 import com.furbo.config.ScraperProperties;
 import com.furbo.exceptions.ConflictException;
+import com.furbo.model.enums.JobStatus;
+import com.furbo.model.enums.JobStepType;
+import com.furbo.model.enums.JobType;
 import com.furbo.service.PlayerService;
 import com.furbo.service.QuotationService;
 import com.furbo.service.WhoScoredImportService;
@@ -34,7 +37,6 @@ public class AdminJobService {
     private final PlayerLinkService playerLinkService;
     private final ScraperProperties scraperProperties;
 
-    // Mutable internal job state
     private JobExecution currentJob = null;
     private final Map<JobType, JobExecution> lastFinishedJobs = new ConcurrentHashMap<>();
 
