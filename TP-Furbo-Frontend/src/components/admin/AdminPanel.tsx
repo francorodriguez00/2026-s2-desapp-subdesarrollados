@@ -3,6 +3,7 @@ import { JobStatusPanel } from './JobStatusPanel';
 import { AdminActions } from './AdminActions';
 import { StrategySelector } from './StrategySelector';
 import { PlayerLinksAdmin } from './PlayerLinksAdmin';
+import { MetricsPanel } from './MetricsPanel';
 
 export const AdminPanel: React.FC = () => {
   const [busy, setBusy] = useState<boolean>(false);
@@ -38,6 +39,9 @@ export const AdminPanel: React.FC = () => {
         busyDesc={busyDesc}
         jobsVersion={jobsVersion}
         onRelinkTriggered={handleJobFinished}
+      />
+      <MetricsPanel
+        jobsVersion={jobsVersion}
       />
     </div>
   );

@@ -9,7 +9,8 @@ import type {
   ToConfirmItem,
   UnmatchedPlayer,
   UnmatchedCandidatesResponse,
-  LinkActionResult
+  LinkActionResult,
+  AdminMetrics
 } from '../types/admin';
 
 export const getJobs = async (): Promise<AdminJobsStatus> => {
@@ -89,5 +90,10 @@ export const getUnmatchedCandidates = async (whoscoredId: number, name?: string)
 
 export const linkManually = async (externalId: string, playerId: number): Promise<LinkActionResult> => {
   const { data } = await api.post<LinkActionResult>(`/admin/player-links/links/${externalId}`, { playerId });
+  return data;
+};
+
+export const getMetrics = async (days: number = 7): Promise<AdminMetrics> => {
+  const { data } = await api.get<AdminMetrics>('/admin/metrics', { params: { days } });
   return data;
 };

@@ -147,3 +147,85 @@ export interface LinkActionResult {
   previousPlayerId: number | null;
   rowsUpdated: number;
 }
+
+export interface EndpointMetric {
+  method: string;
+  uri: string;
+  requests: number;
+  errors: number;
+  errorRate: number;
+  avgLatencyMs: number | null;
+  p95LatencyMs: number | null;
+}
+
+export interface TechnicalMetrics {
+  totalRequests: number;
+  clientErrors: number;
+  serverErrors: number;
+  clientErrorRate: number;
+  serverErrorRate: number;
+  avgLatencyMs: number | null;
+  p95LatencyMs: number | null;
+  maxLatencyMs: number | null;
+  slowestEndpoints: EndpointMetric[];
+  topErrorEndpoints: EndpointMetric[];
+}
+
+export interface UsersMetrics {
+  registeredUsers: number;
+  usersWithPositions: number;
+  depositsCount: number;
+  depositsTotal: number;
+}
+
+export interface TopTradedPlayer {
+  playerId: number;
+  name: string;
+  team: string;
+  trades: number;
+  tokensTraded: number;
+  volume: number;
+}
+
+export interface MarketMetrics {
+  periodDays: number;
+  tradesTotal: number;
+  volumeTotal: number;
+  tradesInPeriod: number;
+  volumeInPeriod: number;
+  openBuyOrders: number;
+  openSellOrders: number;
+  topTradedPlayers: TopTradedPlayer[];
+}
+
+export interface TokensMetrics {
+  players: number;
+  tokensIssued: number;
+  tokensSuperuser: number;
+  tokensUsers: number;
+  usersSharePercent: number;
+}
+
+export interface QuotesMetrics {
+  activeStrategyCode: string | null;
+  activeStrategyVersion: number | null;
+  lastCalculatedAt: string | null;
+  quotesTotal: number;
+  playersQuoted: number;
+  playersWithoutQuote: number;
+}
+
+export interface BusinessMetrics {
+  users: UsersMetrics;
+  market: MarketMetrics;
+  tokens: TokensMetrics;
+  quotes: QuotesMetrics;
+}
+
+export interface AdminMetrics {
+  generatedAt: string;
+  startedAt: string;
+  uptimeSeconds: number;
+  technical: TechnicalMetrics;
+  business: BusinessMetrics;
+}
