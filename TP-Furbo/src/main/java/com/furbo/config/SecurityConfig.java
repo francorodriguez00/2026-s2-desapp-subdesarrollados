@@ -44,6 +44,8 @@ public class SecurityConfig {
                         .requestMatchers("/auth/login", "/auth/register").permitAll()
                         .requestMatchers("/players/**").permitAll()
                         .requestMatchers("/users/credits/deposit", "/users/transactions").authenticated()
+                        .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers("/actuator/prometheus", "/actuator/metrics", "/actuator/**").authenticated()
                         .anyRequest().authenticated()
 
                 )

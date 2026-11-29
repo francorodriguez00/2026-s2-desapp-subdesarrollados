@@ -65,7 +65,6 @@ class QuotationServiceTest {
         );
 
         when(statsSource.findAll()).thenReturn(List.of(nullIdSnapshot, validSnapshot));
-        when(quoteRepository.findFirstByPlayerIdOrderByCalculatedAtDescIdDesc(100L)).thenReturn(Optional.empty());
         when(strategy.evaluate(eq(validSnapshot), any())).thenReturn(new QuoteResult(java.math.BigDecimal.TEN, new java.math.BigDecimal("1000.00"), null));
 
         quotationService.recalculateAll(QuoteTrigger.MANUAL);
