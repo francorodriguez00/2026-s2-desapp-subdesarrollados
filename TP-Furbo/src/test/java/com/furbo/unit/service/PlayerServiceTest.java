@@ -77,7 +77,8 @@ class PlayerServiceTest {
 
         playerService.fetchAndSavePlayers();
 
-        verifyNoInteractions(tokenService);
+        verify(tokenService, never()).asignarTokens(any(Player.class));
+        verify(tokenService).sincronizarTodos();
     }
 
     @Test

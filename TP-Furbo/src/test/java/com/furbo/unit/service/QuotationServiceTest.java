@@ -7,6 +7,7 @@ import com.furbo.model.quoteStrategy.ValuationStrategy;
 import com.furbo.repository.PlayerQuoteRepository;
 import com.furbo.repository.StrategyConfigRepository;
 import com.furbo.service.QuotationService;
+import com.furbo.service.metrics.FurboMetrics;
 import com.furbo.service.valuation.PlayerStatsSnapshot;
 import com.furbo.service.valuation.PlayerStatsSource;
 import com.furbo.service.valuation.QuoteResult;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,6 +38,8 @@ class QuotationServiceTest {
     private StrategyRegistry registry;
     @Mock
     private ValuationStrategy strategy;
+    @Mock
+    private FurboMetrics furboMetrics;
 
     @InjectMocks
     private QuotationService quotationService;
@@ -51,6 +55,7 @@ class QuotationServiceTest {
 
         when(configRepository.findByActiveTrue()).thenReturn(Optional.of(config));
         when(registry.get("TEST")).thenReturn(strategy);
+        when(furboMetrics.recordRecalculation(anyString(), any())).thenAnswer(inv -> ((java.util.function.Supplier<?>) inv.getArgument(1)).get());
 
         PlayerStatsSnapshot nullIdSnapshot = new PlayerStatsSnapshot(
                 null, "FW", 10, 500, 1, 1, 0, 0, 0, 7.0, 80.0,
