@@ -7,6 +7,7 @@ import type { OrderBook } from '../api/marketService';
 import { Pagination } from '../components/Pagination';
 import { NumberInput } from '../components/NumberInput';
 import { useSearchParams } from 'react-router-dom';
+import { getErrorMessage } from '../utils/errorHandler';
 
 export default function MarketPage() {
   const [searchParams] = useSearchParams();
@@ -105,21 +106,22 @@ export default function MarketPage() {
     setLoading(true);
     setMessage(null);
     try {
-      await createOrder({
+      const res: any = await createOrder({
         playerId: Number(playerId),
         side: orderSide,
         type: orderType,
         price: orderType === 'LIMIT' ? Number(limitPrice) : undefined,
         quantity: Number(quantity)
       });
-      setMessage({ text: 'Orden ejecutada / colocada con éxito', type: 'success' });
+      const successText = res?.motivo || 'Orden ejecutada / colocada con éxito';
+      setMessage({ text: successText, type: 'success' });
       if (playerId) {
         getOrderBook(Number(playerId)).then(setOrderBook);
         getPrice(Number(playerId)).then(setPrice);
         getLastTrade(Number(playerId)).then(setLastTrade);
       }
     } catch (err: any) {
-      setMessage({ text: err.response?.data || 'Error al procesar la orden', type: 'error' });
+      setMessage({ text: getErrorMessage(err), type: 'error' });
     } finally {
       setLoading(false);
     }

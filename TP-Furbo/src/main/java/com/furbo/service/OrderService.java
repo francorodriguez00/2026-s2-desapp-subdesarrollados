@@ -51,6 +51,17 @@ public class OrderService {
         playerRepository.findByIdWithLock(playerId)
                 .orElseThrow(() -> new IllegalArgumentException("Jugador no encontrado"));
 
+        if (side == Order.OrderSide.BUY && type == Order.OrderType.MARKET) {
+            List<SellSource> availableSources = getAvailableSellSources(playerId, currentPrice);
+            int totalAvailableStock = availableSources.stream()
+                    .filter(s -> s.price.compareTo(currentPrice) <= 0)
+                    .mapToInt(s -> s.remainingQuantity)
+                    .sum();
+            if (totalAvailableStock == 0) {
+                throw new com.furbo.exceptions.BusinessRuleException("No hay stock disponible para comprar");
+            }
+        }
+
         User user = userRepository.findByIdWithLock(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
         Portfolio portfolio = portfolioRepository.findByUserWithLock(user)
@@ -106,11 +117,40 @@ public class OrderService {
 
         List<Trade> trades = matchOrder(order, java.util.UUID.randomUUID().toString());
 
-        if (side == Order.OrderSide.BUY && type == Order.OrderType.MARKET && order.getQuantityRemaining() > 0) {
-            throw new IllegalStateException("Stock insuficiente");
+        int cantidadEjecutada = quantity - order.getQuantityRemaining();
+        int cantidadNoEjecutada = order.getQuantityRemaining();
+        String motivo;
+
+        if (side == Order.OrderSide.BUY) {
+            if (type == Order.OrderType.MARKET) {
+                if (cantidadNoEjecutada > 0) {
+                    releaseOrderReservation(order);
+                    order.setStatus(Order.OrderStatus.CANCELLED);
+                    orderRepository.save(order);
+                    motivo = String.format("Compraste %d de %d. No hay más tokens disponibles", cantidadEjecutada, quantity);
+                } else {
+                    motivo = String.format("Compraste %d de %d con éxito", quantity, quantity);
+                }
+            } else {
+                if (cantidadEjecutada == 0) {
+                    motivo = "Orden límite colocada";
+                } else if (cantidadNoEjecutada > 0) {
+                    motivo = String.format("Compra parcial: %d de %d ejecutados.", cantidadEjecutada, quantity);
+                } else {
+                    motivo = "Orden límite ejecutada por completo";
+                }
+            }
+        } else {
+            if (cantidadEjecutada == 0) {
+                motivo = "Orden de venta colocada";
+            } else if (cantidadNoEjecutada > 0) {
+                motivo = String.format("Venta parcial: %d de %d ejecutados.", cantidadEjecutada, quantity);
+            } else {
+                motivo = "Orden de venta ejecutada por completo";
+            }
         }
 
-        return new OrderResultDTO(order, trades);
+        return new OrderResultDTO(order, trades, quantity, cantidadEjecutada, cantidadNoEjecutada, order.getStatus(), motivo);
     }
 
     @Transactional
@@ -491,7 +531,24 @@ public class OrderService {
         }
     }
 
-    public record OrderResultDTO(Order order, List<Trade> trades) {}
+    public record OrderResultDTO(
+            Order order,
+            List<Trade> trades,
+            int cantidadPedida,
+            int cantidadEjecutada,
+            int cantidadNoEjecutada,
+            Order.OrderStatus estado,
+            String motivo
+    ) {
+        public OrderResultDTO(Order order, List<Trade> trades) {
+            this(order, trades,
+                    order != null ? order.getQuantityOriginal() : 0,
+                    order != null ? (order.getQuantityOriginal() - order.getQuantityRemaining()) : 0,
+                    order != null ? order.getQuantityRemaining() : 0,
+                    order != null ? order.getStatus() : Order.OrderStatus.OPEN,
+                    "Orden procesada");
+        }
+    }
     public record BookResponseDTO(List<BookLevelDTO> buyLevels, List<BookLevelDTO> sellLevels, BigDecimal lastPrice) {}
     public record BookLevelDTO(BigDecimal price, int totalQuantity) {}
 }

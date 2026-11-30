@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { depositCredits, getPortfolio } from './api/userService';
 import { isSuperuser } from './api/authService';
 import { AdminPanel } from './components/admin/AdminPanel';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { NumberInput } from './components/NumberInput';
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
@@ -50,10 +51,10 @@ const HomePage = () => {
         <p><strong>Total Valorizado: {data ? `${(data.balance + data.totalInvertido).toFixed(2)} créditos` : '...'}</strong></p>
       </div>
       <div style={{ marginTop: 'var(--space-sm)', display: 'flex', gap: '8px', maxWidth: '300px' }}>
-          <NumberInput
+           <NumberInput
               min={0}
               value={deposito}
-              onChange={(val) => setDeposito(val === '' ? 0 : val)}
+              onChange={(val: number | '') => setDeposito(val === '' ? 0 : val)}
           />
           <button className="btn btn-primary" onClick={handleDeposit}>Depositar</button>
       </div>
@@ -64,20 +65,22 @@ const HomePage = () => {
 
 export default function App() {
   return (
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route element={<PrivateRoute><MainLayout /></PrivateRoute>}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/portfolio" element={<PortfolioPage />} />
-            <Route path="/players" element={<PlayersPage />} />
-            <Route path="/players/:id" element={<PlayerDetailPage />} />
-            <Route path="/market" element={<MarketPage />} />
-            <Route path="/transactions" element={<TransactionsPage />} />
-            <Route path="/operations" element={<OperationsPage />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <ErrorBoundary>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route element={<PrivateRoute><MainLayout /></PrivateRoute>}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/portfolio" element={<PortfolioPage />} />
+              <Route path="/players" element={<PlayersPage />} />
+              <Route path="/players/:id" element={<PlayerDetailPage />} />
+              <Route path="/market" element={<MarketPage />} />
+              <Route path="/transactions" element={<TransactionsPage />} />
+              <Route path="/operations" element={<OperationsPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ErrorBoundary>
   );
 }

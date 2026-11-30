@@ -611,4 +611,23 @@ public class OrderServiceTest {
         assertEquals(Order.OrderStatus.FILLED, buyOrder.getStatus());
         assertEquals(0, buyOrder.getQuantityRemaining());
     }
+
+    @Test
+    void buyMarket_zeroStock_throwsBusinessRuleException() {
+        User buyer = new User();
+        buyer.setId(1L);
+        buyer.setBalance(new BigDecimal("1000.00"));
+        buyer.setReservedBalance(BigDecimal.ZERO);
+
+        when(priceProvider.getCurrentPrice(100L)).thenReturn(new BigDecimal("10.00"));
+        when(playerRepository.findByIdWithLock(100L)).thenReturn(Optional.of(new Player()));
+        when(userRepository.findByIsSuperuserTrue()).thenReturn(Optional.empty());
+        when(orderRepository.findOpenSellOrdersForPlayer(100L)).thenReturn(List.of());
+
+        assertThrows(com.furbo.exceptions.BusinessRuleException.class, () ->
+            orderService.createOrder(1L, 100L, Order.OrderSide.BUY, Order.OrderType.MARKET, null, 2)
+        );
+
+        verify(userRepository, never()).save(buyer);
+    }
 }
