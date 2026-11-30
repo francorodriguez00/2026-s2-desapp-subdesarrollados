@@ -21,7 +21,7 @@ class SecurityIntegrationTest extends BaseIntegrationTest {
     @Test
     void endpointProtegido_sinToken_esRechazado() {
         assertThat(rest.getForEntity("/users/portfolio", String.class).getStatusCode())
-                .isEqualTo(HttpStatus.FORBIDDEN);
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
