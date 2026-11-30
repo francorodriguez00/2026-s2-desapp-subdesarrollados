@@ -123,7 +123,11 @@ public class WhoScoredScraperService {
 
             long warmupMillis = TimeUnit.SECONDS.toMillis(properties.warmupSeconds());
             if (warmupMillis > 0) {
-                try { Thread.sleep(warmupMillis); } catch (InterruptedException ignored) {}
+                try {
+                    Thread.sleep(warmupMillis);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                }
             }
         }
 

@@ -76,11 +76,10 @@ public class AdminMetricsService {
             evictions += (long) fc.count();
         }
 
-        long size = 0;
-        for (Gauge g : meterRegistry.find("cache.size").tag("cache", "rankingSnapshot").gauges()) {
-            size = (long) g.value();
-            break;
-        }
+        long size = meterRegistry.find("cache.size").tag("cache", "rankingSnapshot").gauges().stream()
+                .findFirst()
+                .map(g -> (long) g.value())
+                .orElse(0L);
 
         double totalGets = hits + misses;
         double hitRatePercent = totalGets > 0 ? Math.round((hits * 100.0 / totalGets) * 100.0) / 100.0 : 0.0;
