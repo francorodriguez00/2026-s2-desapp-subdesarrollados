@@ -16,6 +16,7 @@ import com.furbo.model.enums.QuoteTrigger;
 import com.furbo.adapter.dto.RelinkSummaryDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Service;
 
@@ -36,6 +37,7 @@ public class AdminJobService {
     private final QuotationService quotationService;
     private final PlayerLinkService playerLinkService;
     private final ScraperProperties scraperProperties;
+    private final ApplicationEventPublisher eventPublisher;
 
     private JobExecution currentJob = null;
     private final Map<JobType, JobExecution> lastFinishedJobs = new ConcurrentHashMap<>();
@@ -48,7 +50,8 @@ public class AdminJobService {
             WhoScoredImportService importService,
             QuotationService quotationService,
             PlayerLinkService playerLinkService,
-            ScraperProperties scraperProperties) {
+            ScraperProperties scraperProperties,
+            ApplicationEventPublisher eventPublisher) {
         this.taskExecutor = taskExecutor;
         this.playerService = playerService;
         this.scraperService = scraperService;
@@ -57,9 +60,15 @@ public class AdminJobService {
         this.quotationService = quotationService;
         this.playerLinkService = playerLinkService;
         this.scraperProperties = scraperProperties;
+        this.eventPublisher = eventPublisher;
     }
 
     public synchronized AdminJobDTO startJob(JobType type) {
+        QuoteTrigger defaultTrigger = (type == JobType.RECALCULATE) ? QuoteTrigger.MANUAL : QuoteTrigger.STATS_UPDATE;
+        return startJob(type, defaultTrigger);
+    }
+
+    public synchronized AdminJobDTO startJob(JobType type, QuoteTrigger recalcTrigger) {
         if (currentJob != null && currentJob.status == JobStatus.RUNNING) {
             JobStepExecution activeStep = currentJob.steps.stream()
                     .filter(s -> s.status == JobStatus.RUNNING)
@@ -84,11 +93,11 @@ public class AdminJobService {
                 stepExecutions
         );
 
-        log.info("Iniciando job {} (id={})", type, currentJob.id);
+        log.info("Iniciando job {} (id={}) con trigger {}", type, currentJob.id, recalcTrigger);
 
         AdminJobDTO dtoToReturn = currentJob.toDTO();
 
-        taskExecutor.execute(this::runJobAsync);
+        taskExecutor.execute(() -> runJobAsync(recalcTrigger));
 
         return dtoToReturn;
     }
@@ -102,14 +111,12 @@ public class AdminJobService {
         return new AdminJobsStatusDTO(currentDto, lastList);
     }
 
-    private void runJobAsync() {
+    private void runJobAsync(QuoteTrigger trigger) {
         JobExecution job = currentJob;
         if (job == null) return;
 
         boolean hasWarnings = false;
         boolean failed = false;
-
-        QuoteTrigger trigger = (job.type == JobType.RECALCULATE) ? QuoteTrigger.MANUAL : QuoteTrigger.STATS_UPDATE;
 
         for (JobStepExecution step : job.steps) {
             if (failed) {
@@ -155,10 +162,18 @@ public class AdminJobService {
             log.info("Job {} finalizó con éxito", job.type);
         }
 
+        String failDetail = job.steps.stream()
+                .filter(s -> s.status == JobStatus.FAILED)
+                .map(s -> s.detail)
+                .findFirst()
+                .orElse(null);
+
         synchronized (this) {
             lastFinishedJobs.put(job.type, job);
             currentJob = null;
         }
+
+        eventPublisher.publishEvent(new AdminJobFinishedEvent(job.id, job.type, job.status, failDetail));
     }
 
     private StepResult executeStep(JobStepType stepType, java.util.function.Consumer<String> progress, QuoteTrigger trigger) {
