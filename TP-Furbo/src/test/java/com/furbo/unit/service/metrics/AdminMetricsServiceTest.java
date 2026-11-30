@@ -69,7 +69,9 @@ class AdminMetricsServiceTest {
         assertEquals(tech, metrics.technical());
         assertEquals(biz, metrics.business());
         assertNotNull(metrics.caches());
-        assertEquals(1, metrics.caches().size());
+        assertEquals(3, metrics.caches().size());
         assertEquals("rankingSnapshot", metrics.caches().get(0).name());
+        assertEquals("weeklyTrends", metrics.caches().get(1).name());
+        assertEquals("marketMovers", metrics.caches().get(2).name());
     }
 }
