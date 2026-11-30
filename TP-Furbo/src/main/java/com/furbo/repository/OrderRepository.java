@@ -21,6 +21,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT o FROM Order o WHERE o.playerId = :playerId AND o.status IN ('OPEN', 'PARTIAL') AND o.side = 'SELL' ORDER BY o.price ASC, o.createdAt ASC")
     List<Order> findOpenSellOrdersForPlayer(@Param("playerId") Long playerId);
 
+    @Query("SELECT o FROM Order o WHERE o.playerId = :playerId AND o.status IN ('OPEN', 'PARTIAL') AND o.side = 'SELL' AND o.userId <> :userId ORDER BY o.price ASC, o.createdAt ASC")
+    List<Order> findOpenSellOrdersForPlayerExcludingUser(@Param("playerId") Long playerId, @Param("userId") Long userId);
+
     @Query("SELECT o FROM Order o WHERE o.playerId = :playerId AND o.status IN ('OPEN', 'PARTIAL') AND o.side = 'BUY' ORDER BY o.price DESC, o.createdAt ASC")
     List<Order> findOpenBuyOrdersForPlayer(@Param("playerId") Long playerId);
 

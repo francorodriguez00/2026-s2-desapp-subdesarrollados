@@ -630,4 +630,66 @@ public class OrderServiceTest {
 
         verify(userRepository, never()).save(buyer);
     }
+
+    @Test
+    void buyLimit_withOwnSellOrderCheaper_doesNotCrossWithSelf() {
+        User buyer = new User();
+        buyer.setId(1L);
+        buyer.setBalance(new BigDecimal("1000.00"));
+        buyer.setReservedBalance(BigDecimal.ZERO);
+
+        Order ownSellOrder = new Order();
+        ownSellOrder.setId(10L);
+        ownSellOrder.setUserId(1L);
+        ownSellOrder.setPlayerId(100L);
+        ownSellOrder.setSide(Order.OrderSide.SELL);
+        ownSellOrder.setType(Order.OrderType.LIMIT);
+        ownSellOrder.setStatus(Order.OrderStatus.OPEN);
+        ownSellOrder.setPrice(new BigDecimal("100.00"));
+        ownSellOrder.setQuantityOriginal(5);
+        ownSellOrder.setQuantityRemaining(5);
+
+        when(priceProvider.getCurrentPrice(100L)).thenReturn(new BigDecimal("110.00"));
+        when(playerRepository.findByIdWithLock(100L)).thenReturn(Optional.of(new Player()));
+        when(userRepository.findByIdWithLock(1L)).thenReturn(Optional.of(buyer));
+        when(portfolioRepository.findByUserWithLock(buyer)).thenReturn(Optional.of(new Portfolio()));
+        when(orderRepository.findOpenSellOrdersForPlayerExcludingUser(100L, 1L)).thenReturn(List.of());
+        when(userRepository.findByIsSuperuserTrue()).thenReturn(Optional.empty());
+        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
+            Order o = inv.getArgument(0);
+            if (o.getId() == null) o.setId(999L);
+            return o;
+        });
+
+        OrderService.OrderResultDTO result = orderService.createOrder(
+                1L, 100L, Order.OrderSide.BUY, Order.OrderType.LIMIT, new BigDecimal("120.00"), 2
+        );
+
+        assertTrue(result.trades().isEmpty());
+        assertEquals(Order.OrderStatus.OPEN, result.order().getStatus());
+        verify(tradeRepository, never()).save(any());
+    }
+
+    @Test
+    void getOrderBook_calculatesOwnQuantityCorrectly() {
+        Order buyOrder = createBookOrder(1L, Order.OrderSide.BUY, "10.00", 3);
+        buyOrder.setUserId(1L);
+
+        Order sellOrder = createBookOrder(2L, Order.OrderSide.SELL, "12.00", 2);
+        sellOrder.setUserId(1L);
+
+        when(tradeRepository.findTopByPlayerIdOrderByCreatedAtDesc(100L)).thenReturn(Optional.empty());
+        when(priceProvider.getCurrentPrice(100L)).thenReturn(new BigDecimal("11.00"));
+        when(orderRepository.findOpenBuyOrdersForPlayer(100L)).thenReturn(List.of(buyOrder));
+        when(orderRepository.findOpenSellOrdersForPlayer(100L)).thenReturn(List.of(sellOrder));
+        when(userRepository.findByIsSuperuserTrue()).thenReturn(Optional.empty());
+
+        OrderService.BookResponseDTO result = orderService.getOrderBook(100L, 1L);
+
+        assertEquals(1, result.buyLevels().size());
+        assertEquals(3, result.buyLevels().get(0).ownQuantity());
+
+        assertEquals(1, result.sellLevels().size());
+        assertEquals(2, result.sellLevels().get(0).ownQuantity());
+    }
 }
