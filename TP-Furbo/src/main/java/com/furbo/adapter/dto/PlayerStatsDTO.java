@@ -1,0 +1,41 @@
+package com.furbo.adapter.dto;
+
+import java.time.LocalDateTime;
+
+public record PlayerStatsDTO(
+    String seasonName,
+    String teamName,
+    String tournamentName,
+    String positionText,
+    Integer age,
+    Integer height,
+    Integer weight,
+    Integer apps,
+    Integer subOn,
+    Integer minsPlayed,
+    Double rating,
+    Integer goals,
+    Integer assists,
+    Integer manOfTheMatch,
+    Double shotsPerGame,
+    Double dribbleWonPerGame,
+    Double keyPassPerGame,
+    Double totalPassesPerGame,
+    Double passSuccess,
+    Double accurateCrossesPerGame,
+    Double accurateLongPassPerGame,
+    Double accurateThroughBallPerGame,
+    Double tacklePerGame,
+    Double interceptionPerGame,
+    Double clearancePerGame,
+    Double aerialWonPerGame,
+    Double outfielderBlockPerGame,
+    Integer yellowCards,
+    Integer redCards,
+    Double foulsPerGame,
+    Double foulGivenPerGame,
+    Double dispossessedPerGame,
+    Double turnoverPerGame,
+    Double wasDribbledPerGame,
+    LocalDateTime updatedAt
+) {}

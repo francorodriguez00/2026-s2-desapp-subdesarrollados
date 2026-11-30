@@ -28,7 +28,6 @@ public class PlayerQuote {
     @Column(precision = 12, scale = 2)
     private BigDecimal price;
     
-    private LocalDateTime statsUpdatedAt;
     private LocalDateTime calculatedAt;
     
     @Enumerated(EnumType.STRING)

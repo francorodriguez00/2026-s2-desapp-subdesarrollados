@@ -3,12 +3,16 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import MainLayout from './layouts/MainLayout';
 import PlayersPage from './pages/PlayersPage';
+import PlayerDetailPage from './pages/PlayerDetailPage';
 import MarketPage from './pages/MarketPage';
 import PortfolioPage from './pages/PortfolioPage';
 import TransactionsPage from './pages/TransactionsPage';
 import OperationsPage from './pages/OperationsPage';
 import { useEffect, useState } from 'react';
 import { depositCredits, getPortfolio } from './api/userService';
+import { isSuperuser } from './api/authService';
+import { AdminPanel } from './components/admin/AdminPanel';
+import { NumberInput } from './components/NumberInput';
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
   return sessionStorage.getItem('token') ? children : <Navigate to="/login" />;
@@ -45,10 +49,15 @@ const HomePage = () => {
         <p>Créditos Invertidos: {data ? `${data.totalInvertido.toFixed(2)} créditos` : '...'}</p>
         <p><strong>Total Valorizado: {data ? `${(data.balance + data.totalInvertido).toFixed(2)} créditos` : '...'}</strong></p>
       </div>
-      <div style={{ marginTop: 'var(--space-sm)', display: 'flex', gap: '8px' }}>
-          <input className="input-field" type="number" value={deposito} onChange={(e) => setDeposito(Number(e.target.value))} />
-          <button className="btn btn-primary" onClick={handleDeposit}>Depositar Créditos</button>
+      <div style={{ marginTop: 'var(--space-sm)', display: 'flex', gap: '8px', maxWidth: '300px' }}>
+          <NumberInput
+              min={0}
+              value={deposito}
+              onChange={(val) => setDeposito(val === '' ? 0 : val)}
+          />
+          <button className="btn btn-primary" onClick={handleDeposit}>Depositar</button>
       </div>
+      {isSuperuser() && <AdminPanel />}
     </div>
   );
 };
@@ -63,6 +72,7 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/portfolio" element={<PortfolioPage />} />
             <Route path="/players" element={<PlayersPage />} />
+            <Route path="/players/:id" element={<PlayerDetailPage />} />
             <Route path="/market" element={<MarketPage />} />
             <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/operations" element={<OperationsPage />} />

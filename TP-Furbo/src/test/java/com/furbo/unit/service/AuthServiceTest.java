@@ -52,6 +52,7 @@ public class AuthServiceTest {
         user.setEmail("test@furbo.com");
         user.setPassword("hashedPassword");
         user.setName("Test User");
+        user.setIsSuperuser(true);
     }
 
     @Test
@@ -78,7 +79,20 @@ public class AuthServiceTest {
 
         assertEquals("dummyToken", response.getToken());
         assertEquals("Test User", response.getName());
+        assertTrue(response.getIsSuperuser());
         verify(jwtService).generateToken(user.getEmail());
+    }
+
+    @Test
+    void shouldHandleNullSuperuserGracefully() {
+        user.setIsSuperuser(null);
+        when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
+        when(passwordHasher.verify(loginRequest.getPassword(), user.getPassword())).thenReturn(true);
+        when(jwtService.generateToken(user.getEmail())).thenReturn("dummyToken");
+
+        com.furbo.adapter.dto.LoginResponseDTO response = authService.login(loginRequest);
+
+        assertFalse(response.getIsSuperuser());
     }
 
     @Test

@@ -1,9 +1,16 @@
 package com.furbo.controller;
 
 import com.furbo.adapter.dto.*;
+import com.furbo.model.enums.JobType;
+import com.furbo.service.admin.AdminJobService;
 import com.furbo.service.matching.PlayerLinkAdminService;
 import com.furbo.service.matching.PlayerLinkService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,10 +20,12 @@ public class PlayerLinkAdminController {
 
     private final PlayerLinkService playerLinkService;
     private final PlayerLinkAdminService adminService;
+    private final AdminJobService adminJobService;
 
-    public PlayerLinkAdminController(PlayerLinkService playerLinkService, PlayerLinkAdminService adminService) {
+    public PlayerLinkAdminController(PlayerLinkService playerLinkService, PlayerLinkAdminService adminService, AdminJobService adminJobService) {
         this.playerLinkService = playerLinkService;
         this.adminService = adminService;
+        this.adminJobService = adminJobService;
     }
 
     @GetMapping("/summary")
@@ -60,8 +69,13 @@ public class PlayerLinkAdminController {
 
     @PostMapping("/relink")
     @Operation(summary = "Relink all players", description = "Recalcula todos los vínculos de WhoScored.")
-    public ResponseEntity<?> relink() {
-        return ResponseEntity.ok(playerLinkService.relinkAll());
+    @ApiResponses({
+        @ApiResponse(responseCode = "202", description = "Proceso iniciado correctamente", content = @Content(schema = @Schema(implementation = AdminJobDTO.class))),
+        @ApiResponse(responseCode = "409", description = "Ya hay un proceso en curso", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<AdminJobDTO> relink() {
+        AdminJobDTO job = adminJobService.startJob(JobType.RELINK);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(job);
     }
 
     @PostMapping("/reviews/{externalId}/approve")

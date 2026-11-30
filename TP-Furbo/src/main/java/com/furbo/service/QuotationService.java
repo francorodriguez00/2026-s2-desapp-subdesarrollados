@@ -1,11 +1,13 @@
 package com.furbo.service;
 
+import com.furbo.exceptions.BusinessRuleException;
 import com.furbo.model.*;
 import com.furbo.model.enums.QuoteTrigger;
 import com.furbo.repository.*;
 import com.furbo.service.valuation.*;
 import com.furbo.model.quoteStrategy.StrategyRegistry;
 import com.furbo.model.quoteStrategy.ValuationStrategy;
+import com.furbo.service.metrics.FurboMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -20,55 +22,64 @@ public class QuotationService {
     private final PlayerQuoteRepository quoteRepository;
     private final PlayerStatsSource statsSource;
     private final StrategyRegistry registry;
+    private final FurboMetrics furboMetrics;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
-    public QuotationService(StrategyConfigRepository cr, PlayerQuoteRepository qr, PlayerStatsSource ss, StrategyRegistry sr) {
+    public QuotationService(StrategyConfigRepository cr, PlayerQuoteRepository qr, PlayerStatsSource ss, StrategyRegistry sr, FurboMetrics fm, org.springframework.context.ApplicationEventPublisher ep) {
         this.configRepository = cr;
         this.quoteRepository = qr;
         this.statsSource = ss;
         this.registry = sr;
+        this.furboMetrics = fm;
+        this.eventPublisher = ep;
     }
 
+    public record RecalculateResult(int quotedCount, int skippedCount, int discardedNullIdCount) {}
+
     @Transactional
-    public void recalculateAll(QuoteTrigger trigger) {
-        StrategyConfig activeCfg = configRepository.findByActiveTrue()
-                .orElseThrow(() -> new IllegalStateException("No active strategy config"));
-        ValuationStrategy strategy = registry.get(activeCfg.getStrategyCode());
+    public RecalculateResult recalculateAll(QuoteTrigger trigger) {
+        String triggerName = trigger != null ? trigger.name() : "MANUAL";
+        return furboMetrics.recordRecalculation(triggerName, () -> {
+            StrategyConfig activeCfg = configRepository.findByActiveTrue()
+                    .orElseThrow(() -> new BusinessRuleException("No hay una estrategia activa"));
+            ValuationStrategy strategy = registry.get(activeCfg.getStrategyCode());
 
-        int quotedCount = 0;
-        int skippedCount = 0;
-        int discardedNullIdCount = 0;
+            int quotedCount = 0;
+            int skippedCount = 0;
+            int discardedNullIdCount = 0;
 
-        for (PlayerStatsSnapshot s : statsSource.findAll()) {
-            if (s.playerId() == null) {
-                discardedNullIdCount++;
-                continue;
+            for (PlayerStatsSnapshot s : statsSource.findAll()) {
+                if (s.playerId() == null) {
+                    discardedNullIdCount++;
+                    continue;
+                }
+
+                QuoteResult res = strategy.evaluate(s, activeCfg.getConfigJson());
+                if (res != null) {
+                    PlayerQuote q = PlayerQuote.builder()
+                            .playerId(s.playerId())
+                            .strategyCode(activeCfg.getStrategyCode())
+                            .strategyVersion(activeCfg.getVersion())
+                            .strategyConfigId(activeCfg.getId())
+                            .score(res.score())
+                            .price(res.price())
+                            .calculatedAt(LocalDateTime.now())
+                            .trigger(trigger)
+                            .build();
+                    quoteRepository.save(q);
+                    furboMetrics.recordQuoteCreated(activeCfg.getStrategyCode());
+                    quotedCount++;
+                }
             }
-            Optional<PlayerQuote> last = quoteRepository.findFirstByPlayerIdOrderByCalculatedAtDescIdDesc(s.playerId());
-            if (last.isPresent() && last.get().getStrategyConfigId().equals(activeCfg.getId()) 
-                && Objects.equals(last.get().getStatsUpdatedAt(), s.updatedAt())) {
-                skippedCount++;
-                continue;
+            log.info("Recálculo finalizado. Cotizados: {}, Sin cambios: {}, Descartados por playerId null: {}", 
+                quotedCount, skippedCount, discardedNullIdCount);
+
+            if (quotedCount > 0) {
+                eventPublisher.publishEvent(new com.furbo.service.ranking.RankingDesactualizadoEvent());
             }
 
-            QuoteResult res = strategy.evaluate(s, activeCfg.getConfigJson());
-            if (res != null) {
-                PlayerQuote q = PlayerQuote.builder()
-                        .playerId(s.playerId())
-                        .strategyCode(activeCfg.getStrategyCode())
-                        .strategyVersion(activeCfg.getVersion())
-                        .strategyConfigId(activeCfg.getId())
-                        .score(res.score())
-                        .price(res.price())
-                        .statsUpdatedAt(s.updatedAt())
-                        .calculatedAt(LocalDateTime.now())
-                        .trigger(trigger)
-                        .build();
-                quoteRepository.save(q);
-                quotedCount++;
-            }
-        }
-        log.info("Recálculo finalizado. Cotizados: {}, Sin cambios: {}, Descartados por playerId null: {}", 
-            quotedCount, skippedCount, discardedNullIdCount);
+            return new RecalculateResult(quotedCount, skippedCount, discardedNullIdCount);
+        });
     }
 
     @Transactional
