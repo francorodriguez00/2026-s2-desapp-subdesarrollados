@@ -13,7 +13,7 @@ import com.furbo.repository.PlayerRepository;
 import com.furbo.repository.TransactionRepository;
 import com.furbo.repository.UserRepository;
 import com.furbo.service.PriceProvider;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
@@ -23,13 +23,14 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/users")
+@RequiredArgsConstructor
 public class UserController {
 
-    @Autowired private PortfolioRepository portfolioRepository;
-    @Autowired private TransactionRepository transactionRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private PlayerRepository playerRepository;
-    @Autowired private PriceProvider priceProvider;
+    private final PortfolioRepository portfolioRepository;
+    private final TransactionRepository transactionRepository;
+    private final UserRepository userRepository;
+    private final PlayerRepository playerRepository;
+    private final PriceProvider priceProvider;
 
     @GetMapping("/portfolio")
     public PortfolioResponseDTO getPortfolio(Principal principal) {

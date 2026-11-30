@@ -6,8 +6,8 @@ import com.furbo.adapter.dto.RegisterRequestDTO;
 import com.furbo.exceptions.InvalidCredentialsException;
 import com.furbo.service.AuthService;
 import com.furbo.service.UserService;
+import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,12 +17,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/auth")
+@RequiredArgsConstructor
 public class AuthController {
 
-    @Autowired
-    private AuthService authService;
-
-    public AuthController() {}
+    private final AuthService authService;
 
     @PostMapping("/register")
     public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequestDTO dto) {
