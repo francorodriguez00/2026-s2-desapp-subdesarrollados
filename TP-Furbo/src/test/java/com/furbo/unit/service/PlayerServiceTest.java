@@ -6,6 +6,8 @@ import com.furbo.adapter.dto.external.TeamDTO;
 import com.furbo.adapter.dto.external.TeamDetailDTO;
 import com.furbo.model.Player;
 import com.furbo.repository.PlayerRepository;
+import com.furbo.repository.PlayerQuoteRepository;
+import com.furbo.repository.PlayerSeasonStatsRepository;
 import com.furbo.service.PlayerService;
 import com.furbo.service.SuperuserTokenService;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,8 @@ import static org.mockito.Mockito.*;
 class PlayerServiceTest {
 
     @Mock private PlayerRepository playerRepository;
+    @Mock private PlayerQuoteRepository playerQuoteRepository;
+    @Mock private PlayerSeasonStatsRepository playerSeasonStatsRepository;
     @Mock private RestTemplate restTemplate;
     @Mock private SuperuserTokenService tokenService;
     @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
@@ -36,7 +40,7 @@ class PlayerServiceTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        playerService = new PlayerService(playerRepository, restTemplate, tokenService, eventPublisher, 0, 0);
+        playerService = new PlayerService(playerRepository, playerQuoteRepository, playerSeasonStatsRepository, restTemplate, tokenService, eventPublisher, 0, 0);
     }
 
     @Test

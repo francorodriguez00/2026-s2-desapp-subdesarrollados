@@ -27,11 +27,12 @@ El entorno es **Windows con PowerShell**. Los comandos que propongas o ejecutes 
 - Ligas: solo las 5 del enunciado (enum `League`).
 - Cada jugador tiene **100 tokens** emitidos. El dueño inicial de todos es el **superusuario** (`admin@furbo.com`, creado por `SeedConfig`). Las compras iniciales son contra él.
 - Los usuarios **no son jugadores**. Al registrarse arrancan con 100 créditos de saldo.
-- Precio vigente de un jugador: siempre a través de `PriceProvider` (hoy `QuotedPriceProvider`, `@Primary`: última cotización del histórico, con fallback a 1 crédito). No calcules precios por otro lado.
+- Precio vigente de un jugador: siempre a través de `PriceProvider` (hoy `QuotedPriceProvider`, `@Primary`: última cotización del histórico, leída del snapshot del ranking en caché, con fallback a 1 crédito). No calcules precios por otro lado.
 - Cada cotización queda en el histórico (`PlayerQuote`) con la **estrategia y versión** usadas. Las cotizaciones no se editan ni se borran.
 - Dinero y precios: siempre `BigDecimal`, nunca `double`/`float`.
 - Toda operación que mueve saldo o tokens va en un método de service `@Transactional` y registra la operación (`Transaction`/`Trade`). Si algo falla, no puede quedar a medias.
 - El identificador de jugador en el mercado es `Player.id`. `externalId` es solo para la importación desde football-data.
+- El ranking y el catálogo sin fecha muestran el precio vigente (la última cotización), sea de la estrategia que sea. Si se activa otra estrategia, los precios cambian recién con el próximo recálculo.
 
 ## 3. Arquitectura del backend
 
@@ -58,6 +59,7 @@ Reglas para código nuevo:
 - Para listados, usá `Pageable` (los límites ya están en `application.properties`: 50 por defecto, 100 como máximo).
 - Lógica de negocio en services, no en controllers ni en entidades con dependencias.
 - Base de datos con `ddl-auto=update`: los campos nuevos de entidades existentes van **nullable o con default**. Nunca borres ni renombres columnas o tablas. No ejecutes SQL destructivo. Para consultas frecuentes nuevas, agregá `@Index` en la entidad.
+- Filtros opcionales en consultas: no uses (:param IS NULL OR campo = :param) en JPQL ni en SQL nativo. Con Postgres falla cuando el parámetro llega nulo. Resolvé los opcionales en el service (límites por defecto, consultas derivadas o Specification, como PlayerSpecs).
 
 ## 4. Nombres e idioma
 
@@ -85,6 +87,7 @@ Reglas para código nuevo:
   `details` lleva los errores por campo cuando es una validación; si no, va vacío.
 - Los handlers existentes no se modifican (no es retroactivo).
 - En el frontend, mostrá el error así: `err.response?.data?.message ?? err.response?.data ?? 'Mensaje genérico en español'`. Así funciona con el formato nuevo y con el viejo.
+- Existe un handler genérico para Exception: loguea y responde 500 con ErrorResponseDTO, respetando el status de las excepciones de Spring que implementan ErrorResponse. /error está permitido en SecurityConfig. Si ves un 403 en un endpoint público, casi seguro es una excepción tapada: buscá el error real en el log.
 
 ## 6. Validación y documentación de la API
 
@@ -111,6 +114,11 @@ Reglas para código nuevo:
 - Las llamadas a APIs externas van en services o adapters dedicados, con timeout y manejo de error. **Si el proveedor falla, el sistema sigue funcionando con los datos locales** (enunciado, punto 7): logueá el error y no tires abajo el request ni el arranque.
 - Logs: usá `@Slf4j`. Nunca `System.out` ni `printStackTrace`. Logueá el inicio y el fin de procesos batch con cantidades (procesados, fallidos). Nunca loguees contraseñas ni tokens.
 - Si una tarea toca algo que el enunciado pide como no funcional (scheduler, caché, health checks/métricas, correlation IDs, auditoría inmutable de transacciones, índices), implementalo como lo pide el enunciado, punto 5.
+- Caché
+  - Hay caché en memoria con Caffeine sobre Spring Cache (CacheConfig, propiedades spring.cache.*). Hoy existe un solo caché, rankingSnapshot: el ranking vigente completo, que usan GET /players (sin date), GET /players/ranking y QuotedPriceProvider.
+  - Se invalida por evento, después del commit: cualquier cambio que modifique precios (cotizaciones nuevas) o la lista de jugadores (jugadores nuevos) tiene que publicar RankingDesactualizadoEvent. RankingCacheListener invalida y recalienta el caché en AFTER_COMMIT. Si agregás una forma nueva de crear cotizaciones o jugadores, publicá el evento. Nunca invalides el caché adentro de la transacción.
+  - Los métodos @Cacheable van en un bean distinto del que los llama (la auto-invocación no pasa por el proxy).
+  - Para cachear algo nuevo: agregá su nombre a spring.cache.cache-names, definí qué evento lo invalida y sumalo a las métricas de caché de /admin/metrics. No cachees datos que cambian en cada operación (saldos, posiciones, órdenes).
 
 ## 9. Tests
 
@@ -122,6 +130,7 @@ Reglas para código nuevo:
 - Ubicación: `com.furbo.unit.service`, `com.furbo.unit.controller`, `com.furbo.integration`, `com.furbo.repository`. Nombre de clase: `<Clase>Test`. Nombre de método: `metodo_escenario_resultadoEsperado`.
 - **No corras la suite entera por cada cambio chico.** Corré los tests afectados: `.\gradlew test --tests "com.furbo.unit.service.MiServiceTest"`. La suite completa (`.\gradlew test`), una vez al final de la tarea.
 - Nunca deshabilites, borres ni debilites un test existente para que pase. Si un test existente se rompe por tu cambio, decilo en el reporte.
+- Toda consulta nueva con @Query (JPQL o nativa) lleva un test contra Postgres real (Testcontainers) en com.furbo.repository. Un mock del repositorio no prueba que la consulta funcione.
 
 ## 10. Frontend
 

@@ -1,13 +1,22 @@
 package com.furbo.service;
 
+import com.furbo.adapter.dto.PlayerCatalogDTO;
+import com.furbo.adapter.dto.PlayerQuoteDTO;
+import com.furbo.adapter.dto.PlayerStatsDTO;
 import com.furbo.adapter.dto.external.CompetitionTeamsDTO;
 import com.furbo.adapter.dto.external.PlayerDTO;
 import com.furbo.adapter.dto.external.TeamDetailDTO;
+import com.furbo.exceptions.BusinessRuleException;
 import com.furbo.exceptions.InvalidFilterException;
+import com.furbo.exceptions.NotFoundException;
 import com.furbo.model.Player;
+import com.furbo.model.PlayerQuote;
+import com.furbo.model.PlayerSeasonStats;
 import com.furbo.model.enums.League;
 import com.furbo.model.enums.PlayerPosition;
 import com.furbo.repository.PlayerRepository;
+import com.furbo.repository.PlayerQuoteRepository;
+import com.furbo.repository.PlayerSeasonStatsRepository;
 import com.furbo.repository.specs.PlayerSpecs;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,6 +27,7 @@ import org.springframework.web.client.RestTemplate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -28,6 +38,8 @@ public class PlayerService {
 
     private static final Logger log = LoggerFactory.getLogger(PlayerService.class);
     private final PlayerRepository playerRepository;
+    private final PlayerQuoteRepository playerQuoteRepository;
+    private final PlayerSeasonStatsRepository playerSeasonStatsRepository;
     private final RestTemplate restTemplate;
     private final com.furbo.service.SuperuserTokenService tokenService;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
@@ -37,17 +49,100 @@ public class PlayerService {
     private static final java.util.Set<String> SORTABLE = java.util.Set.of("id", "name", "team", "league", "position", "nationality");
 
     public PlayerService(PlayerRepository playerRepository, 
+                         PlayerQuoteRepository playerQuoteRepository,
+                         PlayerSeasonStatsRepository playerSeasonStatsRepository,
                          RestTemplate restTemplate, 
                          com.furbo.service.SuperuserTokenService tokenService,
                          org.springframework.context.ApplicationEventPublisher eventPublisher,
                          @Value("${football-api.request-delay-ms:6500}") long requestDelayMs,
                          @Value("${football-api.rate-limit-backoff-ms:45000}") long rateLimitBackoffMs) {
         this.playerRepository = playerRepository;
+        this.playerQuoteRepository = playerQuoteRepository;
+        this.playerSeasonStatsRepository = playerSeasonStatsRepository;
         this.restTemplate = restTemplate;
         this.tokenService = tokenService;
         this.eventPublisher = eventPublisher;
         this.requestDelayMs = requestDelayMs;
         this.rateLimitBackoffMs = rateLimitBackoffMs;
+    }
+
+    public Player getPlayer(Long id) {
+        return playerRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Jugador no encontrado con ID: " + id));
+    }
+
+    public Page<PlayerCatalogDTO> getPlayersCatalog(String league, String position, String name, LocalDateTime date, Pageable pageable) {
+        return playerRepository.findPlayersCatalog(
+                league == null ? "" : league,
+                position == null ? "" : position,
+                name == null ? "" : name,
+                date,
+                pageable);
+    }
+
+    public List<PlayerQuoteDTO> getPlayerQuotes(Long id, LocalDateTime from, LocalDateTime to) {
+        getPlayer(id);
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new BusinessRuleException("La fecha 'from' no puede ser posterior a 'to'");
+        }
+        LocalDateTime start = from != null ? from : LocalDateTime.of(1900, 1, 1, 0, 0);
+        LocalDateTime end = to != null ? to : LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+
+        List<PlayerQuote> quotes = playerQuoteRepository.findByPlayerIdAndCalculatedAtBetweenOrderByCalculatedAtAscIdAsc(id, start, end);
+        return quotes.stream()
+                .map(q -> new PlayerQuoteDTO(
+                        q.getCalculatedAt(),
+                        q.getPrice(),
+                        q.getScore(),
+                        q.getStrategyCode(),
+                        q.getStrategyVersion(),
+                        q.getTrigger() != null ? q.getTrigger().name() : null
+                ))
+                .toList();
+    }
+
+    public List<PlayerStatsDTO> getPlayerStats(Long id) {
+        getPlayer(id);
+        List<PlayerSeasonStats> stats = playerSeasonStatsRepository.findByPlayerIdOrderBySeasonIdDescMinsPlayedDesc(id);
+        return stats.stream()
+                .map(s -> new PlayerStatsDTO(
+                        s.getSeasonName(),
+                        s.getTeamName(),
+                        s.getTournamentName(),
+                        s.getPositionText(),
+                        s.getAge(),
+                        s.getHeight(),
+                        s.getWeight(),
+                        s.getApps(),
+                        s.getSubOn(),
+                        s.getMinsPlayed(),
+                        s.getRating(),
+                        s.getGoals(),
+                        s.getAssists(),
+                        s.getManOfTheMatch(),
+                        s.getShotsPerGame(),
+                        s.getDribbleWonPerGame(),
+                        s.getKeyPassPerGame(),
+                        s.getTotalPassesPerGame(),
+                        s.getPassSuccess(),
+                        s.getAccurateCrossesPerGame(),
+                        s.getAccurateLongPassPerGame(),
+                        s.getAccurateThroughBallPerGame(),
+                        s.getTacklePerGame(),
+                        s.getInterceptionPerGame(),
+                        s.getClearancePerGame(),
+                        s.getAerialWonPerGame(),
+                        s.getOutfielderBlockPerGame(),
+                        s.getYellowCards(),
+                        s.getRedCards(),
+                        s.getFoulsPerGame(),
+                        s.getFoulGivenPerGame(),
+                        s.getDispossessedPerGame(),
+                        s.getTurnoverPerGame(),
+                        s.getWasDribbledPerGame(),
+                        s.getUpdatedAt()
+                ))
+                .toList();
     }
 
     private UpsertCount upsertPlayers(String leagueCode, List<PlayerSnapshot> incoming) {

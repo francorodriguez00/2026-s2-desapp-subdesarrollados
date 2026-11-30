@@ -44,6 +44,7 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/auth/login", "/auth/register").permitAll()
                         .requestMatchers("/players/**").permitAll()
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/users/credits/deposit", "/users/transactions").authenticated()
                         .requestMatchers(EndpointRequest.to("health", "info")).permitAll()
                         .requestMatchers(EndpointRequest.toAnyEndpoint()).authenticated()

@@ -6,12 +6,15 @@ import com.furbo.exceptions.ConflictException;
 import com.furbo.exceptions.InvalidCredentialsException;
 import com.furbo.exceptions.InvalidFilterException;
 import com.furbo.exceptions.NotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.ErrorResponse;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,6 +22,8 @@ import java.util.NoSuchElementException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleNotFound(NotFoundException e) {
@@ -145,5 +150,24 @@ public class GlobalExceptionHandler {
             List.of()
         );
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponseDTO> handleGeneric(Exception e) {
+        log.error("Error interno del servidor no controlado: {}", e.getMessage(), e);
+        int status = HttpStatus.INTERNAL_SERVER_ERROR.value();
+        String message = "Error interno del servidor";
+        if (e instanceof ErrorResponse er) {
+            if (er.getStatusCode() != null) {
+                status = er.getStatusCode().value();
+            }
+        }
+        ErrorResponseDTO error = new ErrorResponseDTO(
+            status,
+            message,
+            LocalDateTime.now(),
+            List.of()
+        );
+        return ResponseEntity.status(status).body(error);
     }
 }

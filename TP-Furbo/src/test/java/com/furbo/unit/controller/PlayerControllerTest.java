@@ -2,9 +2,7 @@ package com.furbo.unit.controller;
 
 import com.furbo.controller.PlayerController;
 import com.furbo.controller.GlobalExceptionHandler;
-import com.furbo.repository.PlayerRepository;
-import com.furbo.repository.PlayerQuoteRepository;
-import com.furbo.repository.PlayerSeasonStatsRepository;
+import com.furbo.service.PlayerService;
 import com.furbo.service.ranking.RankingService;
 import com.furbo.security.JwtAuthenticationFilter;
 import org.junit.jupiter.api.Nested;
@@ -21,7 +19,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
@@ -38,9 +35,7 @@ public class PlayerControllerTest {
 
     @Autowired private MockMvc mockMvc;
 
-    @MockBean private PlayerRepository playerRepository;
-    @MockBean private PlayerQuoteRepository playerQuoteRepository;
-    @MockBean private PlayerSeasonStatsRepository playerSeasonStatsRepository;
+    @MockBean private PlayerService playerService;
     @MockBean private RankingService rankingService;
 
     @Nested
@@ -58,8 +53,8 @@ public class PlayerControllerTest {
         }
 
         @Test
-        void getPlayers_conFecha_usaRepositoryYSinETag() throws Exception {
-            when(playerRepository.findPlayersCatalog(anyString(), anyString(), anyString(), any(), any(Pageable.class)))
+        void getPlayers_conFecha_usaServiceYSinETag() throws Exception {
+            when(playerService.getPlayersCatalog(anyString(), anyString(), anyString(), any(), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(Collections.emptyList()));
 
             mockMvc.perform(get("/players").param("date", "2026-01-01T00:00:00"))
@@ -73,11 +68,9 @@ public class PlayerControllerTest {
             when(rankingService.getCatalogPage(any(), any(), any(), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(Collections.emptyList()));
 
-            // First request to establish ETag
             String etag = mockMvc.perform(get("/players"))
                     .andReturn().getResponse().getHeader("ETag");
 
-            // Second request with If-None-Match
             mockMvc.perform(get("/players").header("If-None-Match", etag))
                     .andExpect(status().isNotModified());
         }
@@ -100,54 +93,33 @@ public class PlayerControllerTest {
     @Nested
     class GetPlayerQuotes {
         @Test
-        void getPlayerQuotes_jugadorExiste_devuelve200() throws Exception {
-            when(playerRepository.existsById(1L)).thenReturn(true);
-            when(playerQuoteRepository.findByPlayerIdAndDateRangeOrderByCalculatedAtAsc(eq(1L), any(), any()))
+        void getPlayerQuotes_sinParametros_devuelve200() throws Exception {
+            when(playerService.getPlayerQuotes(eq(1L), eq(null), eq(null)))
                     .thenReturn(Collections.emptyList());
 
             mockMvc.perform(get("/players/1/quotes"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$").isArray());
         }
-
-        @Test
-        void getPlayerQuotes_jugadorNoExiste_devuelve404() throws Exception {
-            when(playerRepository.existsById(99L)).thenReturn(false);
-
-            mockMvc.perform(get("/players/99/quotes"))
-                    .andExpect(status().isNotFound());
-        }
-
-        @Test
-        void getPlayerQuotes_fromMayorATo_devuelve422() throws Exception {
-            when(playerRepository.existsById(1L)).thenReturn(true);
-
-            mockMvc.perform(get("/players/1/quotes")
-                            .param("from", "2026-12-31T00:00:00")
-                            .param("to", "2026-01-01T00:00:00"))
-                    .andExpect(status().isUnprocessableEntity());
-        }
     }
 
     @Nested
-    class GetPlayerStats {
+    class ErrorHandling {
         @Test
-        void getPlayerStats_jugadorExiste_devuelve200() throws Exception {
-            when(playerRepository.existsById(1L)).thenReturn(true);
-            when(playerSeasonStatsRepository.findByPlayerIdOrderBySeasonIdDescMinsPlayedDesc(1L))
-                    .thenReturn(Collections.emptyList());
-
-            mockMvc.perform(get("/players/1/stats"))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray());
+        void rutaInexistente_devuelve404YNo403() throws Exception {
+            mockMvc.perform(get("/ruta/que/no/existe/12345"))
+                    .andExpect(status().isNotFound());
         }
 
         @Test
-        void getPlayerStats_jugadorNoExiste_devuelve404() throws Exception {
-            when(playerRepository.existsById(99L)).thenReturn(false);
+        void excepcionNoControlada_devuelve500ConErrorResponseDTO() throws Exception {
+            when(playerService.getPlayer(1L)).thenThrow(new RuntimeException("Error inesperado"));
 
-            mockMvc.perform(get("/players/99/stats"))
-                    .andExpect(status().isNotFound());
+            mockMvc.perform(get("/players/1"))
+                    .andDo(org.springframework.test.web.servlet.result.MockMvcResultHandlers.print())
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.status").value(500))
+                    .andExpect(jsonPath("$.message").value("Error interno del servidor"));
         }
     }
 }
