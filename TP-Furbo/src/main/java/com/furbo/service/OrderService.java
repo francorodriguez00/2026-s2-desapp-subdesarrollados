@@ -3,7 +3,7 @@ package com.furbo.service;
 import com.furbo.model.*;
 import com.furbo.repository.*;
 import com.furbo.service.metrics.FurboMetrics;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,17 +14,18 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class OrderService {
 
-    @Autowired private OrderRepository orderRepository;
-    @Autowired private TradeRepository tradeRepository;
-    @Autowired private TransactionRepository transactionRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private PortfolioRepository portfolioRepository;
-    @Autowired private PosicionPorJugadorRepository posicionRepository;
-    @Autowired private PlayerRepository playerRepository;
-    @Autowired private PriceProvider priceProvider;
-    @Autowired(required = false) private FurboMetrics furboMetrics;
+    private final OrderRepository orderRepository;
+    private final TradeRepository tradeRepository;
+    private final TransactionRepository transactionRepository;
+    private final UserRepository userRepository;
+    private final PortfolioRepository portfolioRepository;
+    private final PosicionPorJugadorRepository posicionRepository;
+    private final PlayerRepository playerRepository;
+    private final PriceProvider priceProvider;
+    private final FurboMetrics furboMetrics;
 
     @Transactional
     public OrderResultDTO createOrder(Long userId, Long playerId, Order.OrderSide side, Order.OrderType type, BigDecimal inputPrice, int quantity) {

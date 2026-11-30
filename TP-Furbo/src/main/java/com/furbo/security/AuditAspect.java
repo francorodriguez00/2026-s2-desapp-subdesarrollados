@@ -10,9 +10,9 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -31,12 +31,12 @@ import java.util.stream.Collectors;
 
 @Aspect
 @Component
+@RequiredArgsConstructor
 public class AuditAspect {
 
     private static final Logger auditLogger = LoggerFactory.getLogger("AUDIT_WS");
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper;
 
     @Pointcut("within(@org.springframework.web.bind.annotation.RestController *) && execution(* com.furbo.controller..*(..))")
     public void controllerMethods() {}
