@@ -30,16 +30,17 @@ class DefaultProcessRunnerTest {
     }
 
     @Test
-    void start_andDestroy_process() throws IOException {
+    void start_andDestroy_process() throws IOException, InterruptedException {
         List<String> cmd = System.getProperty("os.name").toLowerCase().contains("win")
-                ? List.of("cmd.exe", "/c", "ping 127.0.0.1 -n 5")
-                : List.of("sleep", "5");
+                ? List.of("cmd.exe", "/c", "ping 127.0.0.1 -n 10")
+                : List.of("sleep", "10");
 
         Process process = processRunner.start(cmd, Path.of("."));
         assertNotNull(process);
         assertTrue(processRunner.isAlive(process));
 
         processRunner.destroy(process);
+        process.waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
         assertFalse(processRunner.isAlive(process));
     }
 }
