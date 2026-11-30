@@ -48,7 +48,8 @@ public class AdminMetricsControllerTest {
                 new MarketMetricsDTO(7, 10, BigDecimal.TEN, 2, BigDecimal.ONE, 1, 1, List.of()),
                 new TokensMetricsDTO(10, 1000, 900, 100, 10.0),
                 new QuotesMetricsDTO("STRATEGY", 1, LocalDateTime.now(), 10, 10, 0)
-            )
+            ),
+            List.of()
         );
 
         when(adminMetricsService.getMetrics(anyInt())).thenReturn(metricsDTO);

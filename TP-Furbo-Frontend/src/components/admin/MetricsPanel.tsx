@@ -371,6 +371,45 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ jobsVersion }) => {
               </div>
             )}
           </div>
+
+          {/* Caché */}
+          {metrics.caches && metrics.caches.length > 0 && (
+            <div style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', padding: '16px', background: 'var(--color-surface)' }}>
+              <h4 style={{ margin: '0 0 12px 0', fontSize: '1.1rem' }}>Caché</h4>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+                {metrics.caches.map((cache, idx) => {
+                  const displayName = cache.name === 'rankingSnapshot' ? 'Ranking' : cache.name;
+                  return (
+                    <div key={idx} style={{ background: 'var(--color-bg)', padding: '12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}>
+                      <div style={{ fontWeight: 'bold', fontSize: '1rem', marginBottom: '8px', color: 'var(--color-primary)' }}>{displayName}</div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: 'var(--color-text-muted)' }}>% Aciertos:</span>
+                          <strong>{formatPercent(cache.hitRatePercent)}</strong>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: 'var(--color-text-muted)' }}>Aciertos / Fallos:</span>
+                          <strong>{formatNumber(cache.hits)} / {formatNumber(cache.misses)}</strong>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: 'var(--color-text-muted)' }}>Desalojos (evictions):</span>
+                          <strong>{formatNumber(cache.evictions)}</strong>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: 'var(--color-text-muted)' }}>Tamaño (size):</span>
+                          <strong>{formatNumber(cache.size)}</strong>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--color-border)', paddingTop: '6px', marginTop: '4px' }}>
+                          <span style={{ color: 'var(--color-text-muted)' }}>Snapshot armado:</span>
+                          <strong>{cache.snapshotBuiltAt ? formatDate(cache.snapshotBuiltAt) : 'No armado'}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

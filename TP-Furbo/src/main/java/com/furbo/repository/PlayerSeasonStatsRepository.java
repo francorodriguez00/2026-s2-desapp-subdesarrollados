@@ -17,6 +17,8 @@ public interface PlayerSeasonStatsRepository extends JpaRepository<PlayerSeasonS
 
     List<PlayerSeasonStats> findByPlayerId(Long playerId);
 
+    List<PlayerSeasonStats> findByPlayerIdOrderBySeasonIdDescMinsPlayedDesc(Long playerId);
+
     List<PlayerSeasonStats> findByWhoscoredPlayerId(Long whoscoredPlayerId);
 
     List<PlayerSeasonStats> findByPlayerIdIsNotNull();

@@ -39,4 +39,24 @@ public interface PlayerRepository extends JpaRepository<Player, Long>, JpaSpecif
                                              @Param("name") String name, 
                                              @Param("date") LocalDateTime date,
                                              Pageable pageable);
+
+    @Query(value = "WITH ranked_quotes AS (" +
+                   "  SELECT player_id, price, " +
+                   "         ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY calculated_at DESC, id DESC) as rn " +
+                   "  FROM player_quote" +
+                   "), " +
+                   "latest_two AS (" +
+                   "  SELECT player_id, " +
+                   "         MAX(CASE WHEN rn = 1 THEN price END) as price, " +
+                   "         MAX(CASE WHEN rn = 2 THEN price END) as previous_price " +
+                   "  FROM ranked_quotes " +
+                   "  WHERE rn <= 2 " +
+                   "  GROUP BY player_id" +
+                   ") " +
+                   "SELECT p.id, p.name, p.position, p.team, p.league, q.price, q.previous_price " +
+                   "FROM players p " +
+                   "LEFT JOIN latest_two q ON q.player_id = p.id " +
+                   "ORDER BY q.price DESC NULLS LAST, p.id ASC",
+           nativeQuery = true)
+    List<Object[]> findRankingSnapshotNative();
 }

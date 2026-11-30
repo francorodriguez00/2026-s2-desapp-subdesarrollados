@@ -215,6 +215,16 @@ export interface QuotesMetrics {
   playersWithoutQuote: number;
 }
 
+export interface CacheMetrics {
+  name: string;
+  hits: number;
+  misses: number;
+  hitRatePercent: number;
+  evictions: number;
+  size: number;
+  snapshotBuiltAt: string | null;
+}
+
 export interface BusinessMetrics {
   users: UsersMetrics;
   market: MarketMetrics;
@@ -228,4 +238,5 @@ export interface AdminMetrics {
   uptimeSeconds: number;
   technical: TechnicalMetrics;
   business: BusinessMetrics;
+  caches: CacheMetrics[];
 }

@@ -30,6 +30,7 @@ public class PlayerService {
     private final PlayerRepository playerRepository;
     private final RestTemplate restTemplate;
     private final com.furbo.service.SuperuserTokenService tokenService;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private final long requestDelayMs;
     private final long rateLimitBackoffMs;
     private static final String API_URL = "https://api.football-data.org/v4";
@@ -38,11 +39,13 @@ public class PlayerService {
     public PlayerService(PlayerRepository playerRepository, 
                          RestTemplate restTemplate, 
                          com.furbo.service.SuperuserTokenService tokenService,
+                         org.springframework.context.ApplicationEventPublisher eventPublisher,
                          @Value("${football-api.request-delay-ms:6500}") long requestDelayMs,
                          @Value("${football-api.rate-limit-backoff-ms:45000}") long rateLimitBackoffMs) {
         this.playerRepository = playerRepository;
         this.restTemplate = restTemplate;
         this.tokenService = tokenService;
+        this.eventPublisher = eventPublisher;
         this.requestDelayMs = requestDelayMs;
         this.rateLimitBackoffMs = rateLimitBackoffMs;
     }
@@ -150,6 +153,9 @@ public class PlayerService {
             }
         }
         tokenService.sincronizarTodos();
+        if (totalNew > 0) {
+            eventPublisher.publishEvent(new com.furbo.service.ranking.RankingDesactualizadoEvent());
+        }
         return new PlayerFetchResult(totalNew, totalUpdated, errorLeagues);
     }
 

@@ -29,13 +29,14 @@ class PlayerServiceTest {
     @Mock private PlayerRepository playerRepository;
     @Mock private RestTemplate restTemplate;
     @Mock private SuperuserTokenService tokenService;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     private PlayerService playerService;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        playerService = new PlayerService(playerRepository, restTemplate, tokenService, 0, 0);
+        playerService = new PlayerService(playerRepository, restTemplate, tokenService, eventPublisher, 0, 0);
     }
 
     @Test

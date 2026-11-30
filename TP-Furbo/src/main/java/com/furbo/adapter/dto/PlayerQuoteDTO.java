@@ -4,10 +4,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record PlayerQuoteDTO(
-    Long playerId,
+    LocalDateTime calculatedAt,
     BigDecimal price,
     BigDecimal score,
     String strategyCode,
     Integer strategyVersion,
-    LocalDateTime calculatedAt
+    String trigger
 ) {}

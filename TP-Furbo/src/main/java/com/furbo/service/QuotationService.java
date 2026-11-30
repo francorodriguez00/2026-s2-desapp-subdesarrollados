@@ -23,13 +23,15 @@ public class QuotationService {
     private final PlayerStatsSource statsSource;
     private final StrategyRegistry registry;
     private final FurboMetrics furboMetrics;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
-    public QuotationService(StrategyConfigRepository cr, PlayerQuoteRepository qr, PlayerStatsSource ss, StrategyRegistry sr, FurboMetrics fm) {
+    public QuotationService(StrategyConfigRepository cr, PlayerQuoteRepository qr, PlayerStatsSource ss, StrategyRegistry sr, FurboMetrics fm, org.springframework.context.ApplicationEventPublisher ep) {
         this.configRepository = cr;
         this.quoteRepository = qr;
         this.statsSource = ss;
         this.registry = sr;
         this.furboMetrics = fm;
+        this.eventPublisher = ep;
     }
 
     public record RecalculateResult(int quotedCount, int skippedCount, int discardedNullIdCount) {}
@@ -71,6 +73,10 @@ public class QuotationService {
             }
             log.info("Recálculo finalizado. Cotizados: {}, Sin cambios: {}, Descartados por playerId null: {}", 
                 quotedCount, skippedCount, discardedNullIdCount);
+
+            if (quotedCount > 0) {
+                eventPublisher.publishEvent(new com.furbo.service.ranking.RankingDesactualizadoEvent());
+            }
 
             return new RecalculateResult(quotedCount, skippedCount, discardedNullIdCount);
         });
