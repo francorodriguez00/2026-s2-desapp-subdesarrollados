@@ -42,6 +42,8 @@ class QuotationServiceTest {
     private ValuationStrategy strategy;
     @Mock
     private FurboMetrics furboMetrics;
+    @Mock
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private QuotationService quotationService;

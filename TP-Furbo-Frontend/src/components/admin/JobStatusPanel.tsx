@@ -6,6 +6,7 @@ import { CheckCircle2, XCircle, Clock, AlertTriangle, Loader2, MinusCircle } fro
 interface JobStatusPanelProps {
   onJobFinished: () => void;
   onStatusUpdate: (isBusy: boolean, desc?: string) => void;
+  embedded?: boolean;
 }
 
 const translateStatus = (status: JobStatus): string => {
@@ -32,7 +33,7 @@ const getStatusIcon = (status: JobStatus) => {
   }
 };
 
-export const JobStatusPanel: React.FC<JobStatusPanelProps> = ({ onJobFinished, onStatusUpdate }) => {
+export const JobStatusPanel: React.FC<JobStatusPanelProps> = ({ onJobFinished, onStatusUpdate, embedded = false }) => {
   const [jobsStatus, setJobsStatus] = useState<AdminJobsStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,14 +83,18 @@ export const JobStatusPanel: React.FC<JobStatusPanelProps> = ({ onJobFinished, o
   }, [jobsStatus?.current]);
 
   if (!jobsStatus) {
-    return <div className="card" style={{ marginBottom: 'var(--space-md)' }}><p>Cargando estado de procesos...</p></div>;
+    return <div className={embedded ? '' : "card"} style={{ marginBottom: 'var(--space-md)' }}><p>Cargando estado de procesos...</p></div>;
   }
 
   const { current, lastByType } = jobsStatus;
 
   return (
-    <div className="card" style={{ marginBottom: 'var(--space-md)' }}>
-      <h3>Estado de Procesos Asíncronos</h3>
+    <div className={embedded ? '' : "card"} style={{ marginBottom: embedded ? 0 : 'var(--space-md)' }}>
+      {embedded ? (
+        <h4 style={{ fontSize: '1.1rem', margin: '0 0 12px 0' }}>Estado de Procesos Asíncronos</h4>
+      ) : (
+        <h3>Estado de Procesos Asíncronos</h3>
+      )}
       {error && <p style={{ color: 'var(--color-negative)', fontSize: '13px' }}>{error}</p>}
 
       {current ? (

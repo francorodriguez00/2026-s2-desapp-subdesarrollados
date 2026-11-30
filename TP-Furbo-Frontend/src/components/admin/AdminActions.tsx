@@ -5,9 +5,10 @@ interface AdminActionsProps {
   busy: boolean;
   busyDesc?: string;
   onTriggered: () => void;
+  embedded?: boolean;
 }
 
-export const AdminActions: React.FC<AdminActionsProps> = ({ busy, busyDesc, onTriggered }) => {
+export const AdminActions: React.FC<AdminActionsProps> = ({ busy, busyDesc, onTriggered, embedded = false }) => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -45,8 +46,12 @@ export const AdminActions: React.FC<AdminActionsProps> = ({ busy, busyDesc, onTr
   };
 
   return (
-    <div className="card" style={{ marginBottom: 'var(--space-md)' }}>
-      <h3>Acciones Administrativas</h3>
+    <div className={embedded ? '' : "card"} style={{ marginBottom: embedded ? 0 : 'var(--space-md)' }}>
+      {embedded ? (
+        <h4 style={{ fontSize: '1.1rem', margin: '0 0 12px 0' }}>Acciones Administrativas</h4>
+      ) : (
+        <h3>Acciones Administrativas</h3>
+      )}
       {error && <p style={{ color: 'var(--color-negative)', marginBottom: '10px', fontSize: '13px' }}>{error}</p>}
       {success && <p style={{ color: 'var(--color-positive)', marginBottom: '10px', fontSize: '13px' }}>{success}</p>}
 

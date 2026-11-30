@@ -4,6 +4,7 @@ import type { AdminMetrics, EndpointMetric, TopTradedPlayer } from '../../types/
 
 interface MetricsPanelProps {
   jobsVersion: number;
+  embedded?: boolean;
 }
 
 const formatNumber = (val: number | null | undefined): string => {
@@ -47,7 +48,7 @@ const formatUptime = (seconds: number): string => {
   return parts.join(' ');
 };
 
-export const MetricsPanel: React.FC<MetricsPanelProps> = ({ jobsVersion }) => {
+export const MetricsPanel: React.FC<MetricsPanelProps> = ({ jobsVersion, embedded = false }) => {
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [days, setDays] = useState<number>(7);
   const [loading, setLoading] = useState<boolean>(true);
@@ -73,9 +74,9 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ jobsVersion }) => {
   }, [days, jobsVersion]);
 
   return (
-    <div className="card" style={{ marginTop: 'var(--space-md)', marginBottom: 'var(--space-md)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
-        <h3>Métricas</h3>
+    <div className={embedded ? '' : "card"} style={{ marginTop: embedded ? 0 : 'var(--space-md)', marginBottom: embedded ? 0 : 'var(--space-md)' }}>
+      <div style={{ display: 'flex', justifyContent: embedded ? 'flex-end' : 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+        {!embedded && <h3>Métricas</h3>}
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
           <label style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>Período del mercado:</label>
           <select

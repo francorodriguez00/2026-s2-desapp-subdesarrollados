@@ -4,9 +4,10 @@ import type { StrategyConfig } from '../../types/admin';
 
 interface StrategySelectorProps {
   jobsVersion: number;
+  embedded?: boolean;
 }
 
-export const StrategySelector: React.FC<StrategySelectorProps> = ({ jobsVersion }) => {
+export const StrategySelector: React.FC<StrategySelectorProps> = ({ jobsVersion, embedded = false }) => {
   const [strategies, setStrategies] = useState<StrategyConfig[]>([]);
   const [selectedKey, setSelectedKey] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
@@ -65,12 +66,16 @@ export const StrategySelector: React.FC<StrategySelectorProps> = ({ jobsVersion 
   };
 
   if (loading && strategies.length === 0) {
-    return <div className="card" style={{ marginBottom: 'var(--space-md)' }}><p>Cargando estrategias...</p></div>;
+    return <div className={embedded ? '' : "card"} style={{ marginBottom: embedded ? 0 : 'var(--space-md)' }}><p>Cargando estrategias...</p></div>;
   }
 
   return (
-    <div className="card" style={{ marginBottom: 'var(--space-md)' }}>
-      <h3>Estrategia de Valorización Activa</h3>
+    <div className={embedded ? '' : "card"} style={{ marginBottom: embedded ? 0 : 'var(--space-md)' }}>
+      {embedded ? (
+        <h4 style={{ fontSize: '1.1rem', margin: '0 0 12px 0' }}>Estrategia de Valorización Activa</h4>
+      ) : (
+        <h3>Estrategia de Valorización Activa</h3>
+      )}
       {error && <p style={{ color: 'var(--color-negative)', marginBottom: '8px', fontSize: '13px' }}>{error}</p>}
       {success && <p style={{ color: 'var(--color-positive)', marginBottom: '8px', fontSize: '13px' }}>{success}</p>}
 

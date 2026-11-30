@@ -26,13 +26,15 @@ interface PlayerLinksAdminProps {
   busyDesc?: string;
   jobsVersion: number;
   onRelinkTriggered: () => void;
+  embedded?: boolean;
 }
 
 export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
   busy,
   busyDesc,
   jobsVersion,
-  onRelinkTriggered
+  onRelinkTriggered,
+  embedded = false
 }) => {
   const [summary, setSummary] = useState<PlayerLinkSummary | null>(null);
   const [activeTab, setActiveTab] = useState<'reviews' | 'confirm' | 'unmatched'>('reviews');
@@ -241,9 +243,9 @@ export const PlayerLinksAdmin: React.FC<PlayerLinksAdminProps> = ({
   );
 
   return (
-    <div className="card" style={{ marginBottom: 'var(--space-md)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
-        <h3>Gestión de Vínculos WhoScored</h3>
+    <div className={embedded ? '' : "card"} style={{ marginBottom: embedded ? 0 : 'var(--space-md)' }}>
+      <div style={{ display: 'flex', justifyContent: embedded ? 'flex-end' : 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+        {!embedded && <h3>Gestión de Vínculos WhoScored</h3>}
         <button
           className="btn btn-primary"
           onClick={handleRelink}
