@@ -28,7 +28,7 @@ export default function Register() {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <label style={{ fontWeight: 500, fontSize: '14px' }}>Contraseña</label>
-          <input className="input-field" type="password" placeholder="••••••••" style={{ padding: '12px 16px', fontSize: '15px', width: '100%', boxSizing: 'border-box' }} onChange={(e) => setPassword(e.target.value)} required />
+          <input className="input-field" type="password" placeholder="••••••••" minLength={4} style={{ padding: '12px 16px', fontSize: '15px', width: '100%', boxSizing: 'border-box' }} onChange={(e) => setPassword(e.target.value)} required />
         </div>
         <button type="submit" className="btn btn-primary" style={{ padding: '14px', fontSize: '16px', fontWeight: 600, marginTop: '8px', width: '100%' }}>Registrarse</button>
         <p style={{ marginTop: '12px', textAlign: 'center', fontSize: '14px' }}>

@@ -43,8 +43,12 @@ public class MarketController {
     }
 
     @GetMapping("/book/{playerId}")
-    public ResponseEntity<?> getBook(@PathVariable Long playerId) {
-        return ResponseEntity.ok(orderService.getOrderBook(playerId));
+    public ResponseEntity<?> getBook(@PathVariable Long playerId, Principal principal) {
+        Long userId = null;
+        if (principal != null) {
+            userId = userRepository.findByEmail(principal.getName()).map(com.furbo.model.User::getId).orElse(null);
+        }
+        return ResponseEntity.ok(orderService.getOrderBook(playerId, userId));
     }
 
     @GetMapping("/last-trade/{playerId}")
