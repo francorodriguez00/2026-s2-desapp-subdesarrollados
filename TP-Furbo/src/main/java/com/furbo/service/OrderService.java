@@ -71,6 +71,9 @@ public class OrderService {
             if (totalStock == 0) {
                 throw new com.furbo.exceptions.BusinessRuleException("No hay stock disponible para comprar");
             }
+            if (quantity > totalStock) {
+                throw new com.furbo.exceptions.BusinessRuleException("La cantidad solicitada supera el stock disponible en el mercado");
+            }
             if (otherStock == 0) {
                 throw new com.furbo.exceptions.BusinessRuleException("No hay ofertas de otros usuarios para esa cantidad (" + ownStock + " tokens ofrecidos son tuyos)");
             }

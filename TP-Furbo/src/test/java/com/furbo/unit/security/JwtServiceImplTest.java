@@ -15,7 +15,7 @@ class JwtServiceImplTest {
     void setUp() {
         jwtService = new JwtServiceImpl();
         ReflectionTestUtils.setField(jwtService, "secret", "mySecretKeyForTestingPurposesOnly1234567890");
-        ReflectionTestUtils.setField(jwtService, "expiration", 3600000L);
+        ReflectionTestUtils.setField(jwtService, "expirationMs", 3600000L);
     }
 
     @Test
