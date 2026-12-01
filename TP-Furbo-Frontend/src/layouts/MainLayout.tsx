@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { logout } from '../api/authService';
+import { SessionManager } from '../components/SessionManager';
 
 export default function MainLayout() {
   const navStyle = ({ isActive }: { isActive: boolean }) => ({
@@ -13,6 +14,7 @@ export default function MainLayout() {
 
   return (
     <div>
+      <SessionManager />
       <nav style={{ padding: '10px 20px', borderBottom: '1px solid var(--color-border)', display: 'flex', gap: '20px', alignItems: 'center' }}>
         <strong style={{ fontSize: '20px' }}>FURBO</strong>
         <NavLink style={navStyle} to="/">Inicio</NavLink>

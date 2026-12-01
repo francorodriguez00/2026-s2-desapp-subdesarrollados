@@ -96,7 +96,7 @@ public class MarketControllerTest {
                     new BigDecimal("150.00")
             );
 
-            when(orderService.getOrderBook(1L)).thenReturn(bookResponse);
+            when(orderService.getOrderBook(eq(1L), isNull())).thenReturn(bookResponse);
 
             mockMvc.perform(get("/market/book/1"))
                     .andExpect(status().isOk())
@@ -104,7 +104,7 @@ public class MarketControllerTest {
                     .andExpect(jsonPath("$.sellLevels", hasSize(0)))
                     .andExpect(jsonPath("$.lastPrice").value(150.00));
 
-            verify(orderService).getOrderBook(1L);
+            verify(orderService).getOrderBook(eq(1L), isNull());
         }
     }
 

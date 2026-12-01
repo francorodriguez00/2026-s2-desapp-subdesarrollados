@@ -52,6 +52,33 @@ public class OrderService {
         playerRepository.findByIdWithLock(playerId)
                 .orElseThrow(() -> new IllegalArgumentException("Jugador no encontrado"));
 
+        int ownStock = 0;
+        int otherStock = 0;
+        if (side == Order.OrderSide.BUY && type == Order.OrderType.MARKET) {
+            List<SellSource> allSources = getAvailableSellSources(playerId, currentPrice, null);
+            List<SellSource> otherSources = getAvailableSellSources(playerId, currentPrice, userId);
+
+            int totalStock = allSources.stream()
+                    .filter(s -> s.price.compareTo(currentPrice) <= 0)
+                    .mapToInt(s -> s.remainingQuantity)
+                    .sum();
+            otherStock = otherSources.stream()
+                    .filter(s -> s.price.compareTo(currentPrice) <= 0)
+                    .mapToInt(s -> s.remainingQuantity)
+                    .sum();
+            ownStock = totalStock - otherStock;
+
+            if (totalStock == 0) {
+                throw new com.furbo.exceptions.BusinessRuleException("No hay stock disponible para comprar");
+            }
+            if (quantity > totalStock) {
+                throw new com.furbo.exceptions.BusinessRuleException("La cantidad solicitada supera el stock disponible en el mercado");
+            }
+            if (otherStock == 0) {
+                throw new com.furbo.exceptions.BusinessRuleException("No hay ofertas de otros usuarios para esa cantidad (" + ownStock + " tokens ofrecidos son tuyos)");
+            }
+        }
+
         User user = userRepository.findByIdWithLock(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
         Portfolio portfolio = portfolioRepository.findByUserWithLock(user)
@@ -107,11 +134,40 @@ public class OrderService {
 
         List<Trade> trades = matchOrder(order, java.util.UUID.randomUUID().toString());
 
-        if (side == Order.OrderSide.BUY && type == Order.OrderType.MARKET && order.getQuantityRemaining() > 0) {
-            throw new IllegalStateException("Stock insuficiente");
+        int cantidadEjecutada = quantity - order.getQuantityRemaining();
+        int cantidadNoEjecutada = order.getQuantityRemaining();
+        String motivo;
+
+        if (side == Order.OrderSide.BUY) {
+            if (type == Order.OrderType.MARKET) {
+                if (cantidadNoEjecutada > 0) {
+                    releaseOrderReservation(order);
+                    order.setStatus(Order.OrderStatus.CANCELLED);
+                    orderRepository.save(order);
+                    motivo = String.format("Compraste %d de %d. No hay más tokens disponibles", cantidadEjecutada, quantity);
+                } else {
+                    motivo = String.format("Compraste %d de %d con éxito", quantity, quantity);
+                }
+            } else {
+                if (cantidadEjecutada == 0) {
+                    motivo = "Orden límite colocada";
+                } else if (cantidadNoEjecutada > 0) {
+                    motivo = String.format("Compra parcial: %d de %d ejecutados.", cantidadEjecutada, quantity);
+                } else {
+                    motivo = "Orden límite ejecutada por completo";
+                }
+            }
+        } else {
+            if (cantidadEjecutada == 0) {
+                motivo = "Orden de venta colocada";
+            } else if (cantidadNoEjecutada > 0) {
+                motivo = String.format("Venta parcial: %d de %d ejecutados.", cantidadEjecutada, quantity);
+            } else {
+                motivo = "Orden de venta ejecutada por completo";
+            }
         }
 
-        return new OrderResultDTO(order, trades);
+        return new OrderResultDTO(order, trades, quantity, cantidadEjecutada, cantidadNoEjecutada, order.getStatus(), motivo);
     }
 
     @Transactional
@@ -147,33 +203,52 @@ public class OrderService {
         orderRepository.save(order);
     }
 
-    public BookResponseDTO getOrderBook(Long playerId) {
+    public BookResponseDTO getOrderBook(Long playerId, Long currentUserId) {
         BigDecimal lastPrice = tradeRepository.findTopByPlayerIdOrderByCreatedAtDesc(playerId)
                 .map(Trade::getPrice)
                 .orElseGet(() -> priceProvider.getCurrentPrice(playerId));
 
         List<Order> buyOrders = orderRepository.findOpenBuyOrdersForPlayer(playerId);
         Map<BigDecimal, Integer> buyMap = new LinkedHashMap<>();
+        Map<BigDecimal, Integer> buyOwnMap = new LinkedHashMap<>();
         for (Order o : buyOrders) {
             buyMap.put(o.getPrice(), buyMap.getOrDefault(o.getPrice(), 0) + o.getQuantityRemaining());
+            if (currentUserId != null && o.getUserId().equals(currentUserId)) {
+                buyOwnMap.put(o.getPrice(), buyOwnMap.getOrDefault(o.getPrice(), 0) + o.getQuantityRemaining());
+            }
         }
         List<BookLevelDTO> buyLevels = buyMap.entrySet().stream()
                 .sorted(Map.Entry.<BigDecimal, Integer>comparingByKey().reversed())
                 .limit(5)
-                .map(e -> new BookLevelDTO(e.getKey(), e.getValue()))
+                .map(e -> new BookLevelDTO(e.getKey(), e.getValue(), buyOwnMap.getOrDefault(e.getKey(), 0)))
                 .collect(Collectors.toList());
 
-        List<SellSource> sellSources = getAvailableSellSources(playerId, BigDecimal.valueOf(Double.MAX_VALUE));
+        List<SellSource> sellSources = getAvailableSellSources(playerId, BigDecimal.valueOf(Double.MAX_VALUE), null);
         Map<BigDecimal, Integer> sellMap = new TreeMap<>();
+        Map<BigDecimal, Integer> sellOwnMap = new TreeMap<>();
         for (SellSource s : sellSources) {
             sellMap.put(s.price, sellMap.getOrDefault(s.price, 0) + s.remainingQuantity);
+            if (currentUserId != null) {
+                if (!s.isSuperuser && s.userId.equals(currentUserId)) {
+                    sellOwnMap.put(s.price, sellOwnMap.getOrDefault(s.price, 0) + s.remainingQuantity);
+                } else if (s.isSuperuser) {
+                    User superuser = userRepository.findByIsSuperuserTrue().orElse(null);
+                    if (superuser != null && superuser.getId().equals(currentUserId)) {
+                        sellOwnMap.put(s.price, sellOwnMap.getOrDefault(s.price, 0) + s.remainingQuantity);
+                    }
+                }
+            }
         }
         List<BookLevelDTO> sellLevels = sellMap.entrySet().stream()
                 .limit(5)
-                .map(e -> new BookLevelDTO(e.getKey(), e.getValue()))
+                .map(e -> new BookLevelDTO(e.getKey(), e.getValue(), sellOwnMap.getOrDefault(e.getKey(), 0)))
                 .collect(Collectors.toList());
 
         return new BookResponseDTO(buyLevels, sellLevels, lastPrice);
+    }
+
+    public BookResponseDTO getOrderBook(Long playerId) {
+        return getOrderBook(playerId, null);
     }
 
     public BigDecimal getLastTrade(Long playerId) {
@@ -207,7 +282,7 @@ public class OrderService {
 
         if (order.getSide() == Order.OrderSide.BUY) {
             while (order.getQuantityRemaining() > 0) {
-                List<SellSource> sellSources = getAvailableSellSources(playerId, order.getPrice());
+                List<SellSource> sellSources = getAvailableSellSources(playerId, order.getPrice(), order.getUserId());
                 if (sellSources.isEmpty()) break;
 
                 SellSource bestSource = sellSources.get(0);
@@ -230,14 +305,14 @@ public class OrderService {
         } else {
             while (order.getQuantityRemaining() > 0) {
                 List<Order> buyOrders = orderRepository.findOpenBuyOrdersForPlayer(playerId);
+                buyOrders = buyOrders.stream()
+                        .filter(bo -> !bo.getUserId().equals(order.getUserId()))
+                        .collect(Collectors.toList());
+
                 if (buyOrders.isEmpty()) break;
 
                 Order bestBuy = buyOrders.get(0);
                 if (bestBuy.getPrice().compareTo(order.getPrice()) < 0) break;
-
-                if (order.getUserId().equals(bestBuy.getUserId())) {
-                    break;
-                }
 
                 int canTake = Math.min(order.getQuantityRemaining(), bestBuy.getQuantityRemaining());
                 if (canTake <= 0) break;
@@ -258,10 +333,13 @@ public class OrderService {
         return trades;
     }
 
-    private List<SellSource> getAvailableSellSources(Long playerId, BigDecimal maxPrice) {
+    private List<SellSource> getAvailableSellSources(Long playerId, BigDecimal maxPrice, Long excludeUserId) {
         List<SellSource> sources = new ArrayList<>();
 
-        List<Order> userSellOrders = orderRepository.findOpenSellOrdersForPlayer(playerId);
+        List<Order> userSellOrders = excludeUserId != null
+                ? orderRepository.findOpenSellOrdersForPlayerExcludingUser(playerId, excludeUserId)
+                : orderRepository.findOpenSellOrdersForPlayer(playerId);
+
         for (Order o : userSellOrders) {
             sources.add(new SellSource(o.getUserId(), o.getId(), o.getPrice(), o.getQuantityRemaining(), false, o));
         }
@@ -269,15 +347,17 @@ public class OrderService {
         Optional<User> superuserOpt = userRepository.findByIsSuperuserTrue();
         if (superuserOpt.isPresent()) {
             User superuser = superuserOpt.get();
-            Optional<Portfolio> spOpt = portfolioRepository.findByUser(superuser);
-            if (spOpt.isPresent()) {
-                Optional<PosicionPorJugador> sposOpt = posicionRepository.findByPortfolioIdAndPlayerId(spOpt.get().getId(), playerId);
-                if (sposOpt.isPresent()) {
-                    PosicionPorJugador spos = sposOpt.get();
-                    int availableSuperuserStock = spos.getCantidad() - spos.getReservedQuantity();
-                    if (availableSuperuserStock > 0) {
-                        BigDecimal currentMarketPrice = priceProvider.getCurrentPrice(playerId);
-                        sources.add(new SellSource(superuser.getId(), null, currentMarketPrice, availableSuperuserStock, true, null));
+            if (excludeUserId == null || !superuser.getId().equals(excludeUserId)) {
+                Optional<Portfolio> spOpt = portfolioRepository.findByUser(superuser);
+                if (spOpt.isPresent()) {
+                    Optional<PosicionPorJugador> sposOpt = posicionRepository.findByPortfolioIdAndPlayerId(spOpt.get().getId(), playerId);
+                    if (sposOpt.isPresent()) {
+                        PosicionPorJugador spos = sposOpt.get();
+                        int availableSuperuserStock = spos.getCantidad() - spos.getReservedQuantity();
+                        if (availableSuperuserStock > 0) {
+                            BigDecimal currentMarketPrice = priceProvider.getCurrentPrice(playerId);
+                            sources.add(new SellSource(superuser.getId(), null, currentMarketPrice, availableSuperuserStock, true, null));
+                        }
                     }
                 }
             }
@@ -296,6 +376,10 @@ public class OrderService {
         });
 
         return sources;
+    }
+
+    private List<SellSource> getAvailableSellSources(Long playerId, BigDecimal maxPrice) {
+        return getAvailableSellSources(playerId, maxPrice, null);
     }
 
     private Trade executeTrade(Order buyerOrder, SellSource sellerSource, int quantity, BigDecimal executionPrice, String operationId) {
@@ -492,7 +576,28 @@ public class OrderService {
         }
     }
 
-    public record OrderResultDTO(Order order, List<Trade> trades) {}
+    public record OrderResultDTO(
+            Order order,
+            List<Trade> trades,
+            int cantidadPedida,
+            int cantidadEjecutada,
+            int cantidadNoEjecutada,
+            Order.OrderStatus estado,
+            String motivo
+    ) {
+        public OrderResultDTO(Order order, List<Trade> trades) {
+            this(order, trades,
+                    order != null ? order.getQuantityOriginal() : 0,
+                    order != null ? (order.getQuantityOriginal() - order.getQuantityRemaining()) : 0,
+                    order != null ? order.getQuantityRemaining() : 0,
+                    order != null ? order.getStatus() : Order.OrderStatus.OPEN,
+                    "Orden procesada");
+        }
+    }
     public record BookResponseDTO(List<BookLevelDTO> buyLevels, List<BookLevelDTO> sellLevels, BigDecimal lastPrice) {}
-    public record BookLevelDTO(BigDecimal price, int totalQuantity) {}
+    public record BookLevelDTO(BigDecimal price, int totalQuantity, int ownQuantity) {
+        public BookLevelDTO(BigDecimal price, int totalQuantity) {
+            this(price, totalQuantity, 0);
+        }
+    }
 }

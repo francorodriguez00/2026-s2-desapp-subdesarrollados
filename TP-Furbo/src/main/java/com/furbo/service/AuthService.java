@@ -54,4 +54,19 @@ public class AuthService {
         }
         throw new InvalidCredentialsException("Invalid credentials");
     }
+
+    public LoginResponseDTO refresh(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new com.furbo.exceptions.BusinessRuleException("Token no proporcionado");
+        }
+        String token = authHeader.substring(7);
+        if (!jwtService.validateToken(token)) {
+            throw new com.furbo.exceptions.BusinessRuleException("Token inválido o expirado");
+        }
+        String email = jwtService.getEmailFromToken(token);
+        User user = userRepository.findByEmail(email).orElseThrow(() -> new com.furbo.exceptions.NotFoundException("Usuario no encontrado"));
+        String newToken = jwtService.refreshToken(token);
+        Boolean isSuperuser = Boolean.TRUE.equals(user.getIsSuperuser());
+        return new LoginResponseDTO(newToken, user.getName(), user.getEmail(), isSuperuser);
+    }
 }

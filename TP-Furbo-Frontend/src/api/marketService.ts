@@ -3,6 +3,7 @@ import api from './axiosConfig';
 export interface BookLevel {
   price: number;
   totalQuantity: number;
+  ownQuantity?: number;
 }
 
 export interface OrderBook {

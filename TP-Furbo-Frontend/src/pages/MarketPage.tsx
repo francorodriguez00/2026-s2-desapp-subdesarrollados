@@ -7,6 +7,7 @@ import type { OrderBook } from '../api/marketService';
 import { Pagination } from '../components/Pagination';
 import { NumberInput } from '../components/NumberInput';
 import { useSearchParams } from 'react-router-dom';
+import { getErrorMessage } from '../utils/errorHandler';
 
 export default function MarketPage() {
   const [searchParams] = useSearchParams();
@@ -46,6 +47,7 @@ export default function MarketPage() {
   const subtotal = currentEffectivePrice * quantity;
   const commission = subtotal * 0.005;
   const total = orderSide === 'BUY' ? subtotal + commission : subtotal - commission;
+  const totalOwnSellQuantity = orderBook?.sellLevels ? orderBook.sellLevels.reduce((acc, lvl) => acc + (lvl.ownQuantity || 0), 0) : 0;
 
   useEffect(() => {
     if (initialPlayerId) {
@@ -105,21 +107,22 @@ export default function MarketPage() {
     setLoading(true);
     setMessage(null);
     try {
-      await createOrder({
+      const res: any = await createOrder({
         playerId: Number(playerId),
         side: orderSide,
         type: orderType,
         price: orderType === 'LIMIT' ? Number(limitPrice) : undefined,
         quantity: Number(quantity)
       });
-      setMessage({ text: 'Orden ejecutada / colocada con éxito', type: 'success' });
+      const successText = res?.motivo || 'Orden ejecutada / colocada con éxito';
+      setMessage({ text: successText, type: 'success' });
       if (playerId) {
         getOrderBook(Number(playerId)).then(setOrderBook);
         getPrice(Number(playerId)).then(setPrice);
         getLastTrade(Number(playerId)).then(setLastTrade);
       }
     } catch (err: any) {
-      setMessage({ text: err.response?.data || 'Error al procesar la orden', type: 'error' });
+      setMessage({ text: getErrorMessage(err), type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -254,6 +257,12 @@ export default function MarketPage() {
                     <strong>{orderSide === 'BUY' ? 'Total a pagar' : 'Total a recibir'}: ${total.toFixed(2)}</strong>
                 </div>
             )}
+
+            {orderSide === 'BUY' && totalOwnSellQuantity > 0 && (
+                <div style={{ padding: '8px', backgroundColor: 'var(--color-warning-bg, #fef3c7)', color: 'var(--color-warning-text, #92400e)', borderRadius: '4px', fontSize: '13px' }}>
+                    {totalOwnSellQuantity} de las ofertas más baratas son tuyas y se omitirán.
+                </div>
+            )}
             
             <button className="btn btn-primary" type="submit" disabled={loading || !playerId}>
               {orderSide === 'BUY' ? 'Enviar Compra' : 'Enviar Venta'}
@@ -285,7 +294,13 @@ export default function MarketPage() {
                     <thead><tr><th className="numeric">Precio</th><th className="numeric">Cant</th></tr></thead>
                     <tbody>
                       {orderBook.sellLevels.map((lvl, idx) => (
-                        <tr key={idx}><td className="numeric">${lvl.price.toFixed(2)}</td><td className="numeric">{lvl.totalQuantity}</td></tr>
+                        <tr key={idx}>
+                          <td className="numeric">${lvl.price.toFixed(2)}</td>
+                          <td className="numeric">
+                            {lvl.totalQuantity}
+                            {(lvl.ownQuantity || 0) > 0 && <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #64748b)', marginLeft: '6px' }}>(tuyas: {lvl.ownQuantity})</span>}
+                          </td>
+                        </tr>
                       ))}
                       {orderBook.sellLevels.length === 0 && <tr><td colSpan={2} style={{textAlign:'center'}}>Sin ofertas</td></tr>}
                     </tbody>
