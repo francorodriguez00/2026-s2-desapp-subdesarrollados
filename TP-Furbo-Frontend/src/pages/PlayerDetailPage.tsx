@@ -162,7 +162,7 @@ export default function PlayerDetailPage() {
 
           {lastQuote && (
             <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
-              Estrategia: <code>{lastQuote.strategyCode} v{lastQuote.strategyVersion}</code> · {new Date(lastQuote.calculatedAt).toLocaleString('es-AR')}
+              Estrategia: <code>{lastQuote.strategyCode} v{lastQuote.strategyVersion}</code> · {new Date(lastQuote.calculatedAt).toLocaleDateString('es-AR')}
             </div>
           )}
         </div>
@@ -205,31 +205,29 @@ export default function PlayerDetailPage() {
 
         <h4 style={{ margin: '24px 0 12px 0', fontSize: '1.1rem' }}>Historial de Cotizaciones</h4>
         <div style={{ overflowX: 'auto', maxHeight: '300px', overflowY: 'auto' }}>
-          <table className="table-base" style={{ fontSize: '13px' }}>
+          <table className="table-base" style={{ fontSize: '13px', width: '100%' }}>
             <thead>
               <tr>
-                <th>Fecha y Hora</th>
-                <th className="numeric">Precio</th>
-                <th className="numeric">Variación</th>
-                <th>Estrategia</th>
-                <th>Disparador</th>
+                <th style={{ width: '20%' }}>Fecha</th>
+                <th className="numeric" style={{ width: '20%' }}>Precio</th>
+                <th className="numeric" style={{ width: '25%', paddingRight: '40px' }}>Variación</th>
+                <th style={{ width: '35%', paddingLeft: '35px' }}>Estrategia</th>
               </tr>
             </thead>
             <tbody>
               {quotesWithVariation.map((q, idx) => (
                 <tr key={idx}>
-                  <td>{new Date(q.calculatedAt).toLocaleString('es-AR')}</td>
+                  <td>{new Date(q.calculatedAt).toLocaleDateString('es-AR')}</td>
                   <td className="numeric"><strong>${q.price.toFixed(2)}</strong></td>
-                  <td className="numeric">
+                  <td className="numeric" style={{ paddingRight: '40px' }}>
                     <PriceChange variationPercent={q.varPercent} nullAsDash={true} />
                   </td>
-                  <td><code>{q.strategyCode} v{q.strategyVersion}</code></td>
-                  <td>{q.trigger}</td>
+                  <td style={{ paddingLeft: '35px' }}><code>{q.strategyCode} v{q.strategyVersion}</code></td>
                 </tr>
               ))}
               {quotesWithVariation.length === 0 && (
                 <tr>
-                  <td colSpan={5} style={{ textAlign: 'center', color: 'var(--color-text-muted)', padding: '16px' }}>Sin registros en el historial</td>
+                  <td colSpan={4} style={{ textAlign: 'center', color: 'var(--color-text-muted)', padding: '16px' }}>Sin registros en el historial</td>
                 </tr>
               )}
             </tbody>
