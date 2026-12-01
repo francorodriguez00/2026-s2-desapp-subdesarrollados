@@ -10,6 +10,18 @@ export interface Player {
   variationPercent?: number | null;
 }
 
+export interface RankingItem {
+  rank: number;
+  playerId: number;
+  name: string;
+  team: string;
+  league: string;
+  position: string;
+  price: number;
+  previousPrice: number | null;
+  variationPercent: number | null;
+}
+
 export interface PlayerQuote {
   calculatedAt: string;
   price: number;

@@ -29,4 +29,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByPlayerIdAndStatusIn(Long playerId, List<Order.OrderStatus> statuses);
 
     long countByStatusInAndSide(List<Order.OrderStatus> statuses, Order.OrderSide side);
+
+    @Query("SELECT o FROM Order o WHERE o.side = 'SELL' AND o.status IN ('OPEN', 'PARTIAL') AND o.quantityRemaining > 0 AND o.price IS NOT NULL")
+    List<Order> findOpenSellOrdersForOpportunities();
 }
