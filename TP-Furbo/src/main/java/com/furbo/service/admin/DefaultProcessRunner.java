@@ -30,6 +30,7 @@ public class DefaultProcessRunner implements ProcessRunner {
             try {
                 process.descendants().forEach(ProcessHandle::destroyForcibly);
                 process.destroyForcibly();
+                process.waitFor(2, java.util.concurrent.TimeUnit.SECONDS);
             } catch (Exception e) {
                 // ignore
             }

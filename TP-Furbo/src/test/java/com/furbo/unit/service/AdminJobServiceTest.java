@@ -33,6 +33,7 @@ public class AdminJobServiceTest {
     @Mock private QuotationService quotationService;
     @Mock private PlayerLinkService playerLinkService;
     @Mock private ScraperProperties scraperProperties;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     private AdminJobService adminJobService;
 
@@ -47,7 +48,8 @@ public class AdminJobServiceTest {
             importService,
             quotationService,
             playerLinkService,
-            scraperProperties
+            scraperProperties,
+            eventPublisher
         );
     }
 
@@ -63,6 +65,7 @@ public class AdminJobServiceTest {
         assertEquals(1, status.lastByType().size());
         assertEquals(JobType.RECALCULATE, status.lastByType().get(0).type());
         assertEquals(JobStatus.SUCCESS, status.lastByType().get(0).status());
+        verify(eventPublisher).publishEvent(any(AdminJobFinishedEvent.class));
     }
 
     @Test
@@ -71,7 +74,7 @@ public class AdminJobServiceTest {
             // Do not run immediately to keep currentJob RUNNING
         };
         AdminJobService slowService = new AdminJobService(
-            blockingExecutor, playerService, scraperService, cacheReplaceService, importService, quotationService, playerLinkService, scraperProperties
+            blockingExecutor, playerService, scraperService, cacheReplaceService, importService, quotationService, playerLinkService, scraperProperties, eventPublisher
         );
 
         slowService.startJob(JobType.RECALCULATE);

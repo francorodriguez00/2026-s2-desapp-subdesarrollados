@@ -379,7 +379,12 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ jobsVersion, embedde
               <h4 style={{ margin: '0 0 12px 0', fontSize: '1.1rem' }}>Caché</h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
                 {metrics.caches.map((cache, idx) => {
-                  const displayName = cache.name === 'rankingSnapshot' ? 'Ranking' : cache.name;
+                  const cacheNamesMap: Record<string, string> = {
+                    rankingSnapshot: 'Ranking',
+                    weeklyTrends: 'Tendencias',
+                    marketMovers: 'Mercado'
+                  };
+                  const displayName = cacheNamesMap[cache.name] || cache.name;
                   return (
                     <div key={idx} style={{ background: 'var(--color-bg)', padding: '12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}>
                       <div style={{ fontWeight: 'bold', fontSize: '1rem', marginBottom: '8px', color: 'var(--color-primary)' }}>{displayName}</div>
@@ -400,10 +405,12 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ jobsVersion, embedde
                           <span style={{ color: 'var(--color-text-muted)' }}>Tamaño (size):</span>
                           <strong>{formatNumber(cache.size)}</strong>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--color-border)', paddingTop: '6px', marginTop: '4px' }}>
-                          <span style={{ color: 'var(--color-text-muted)' }}>Snapshot armado:</span>
-                          <strong>{cache.snapshotBuiltAt ? formatDate(cache.snapshotBuiltAt) : 'No armado'}</strong>
-                        </div>
+                        {cache.snapshotBuiltAt && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--color-border)', paddingTop: '6px', marginTop: '4px' }}>
+                            <span style={{ color: 'var(--color-text-muted)' }}>Snapshot armado:</span>
+                            <strong>{formatDate(cache.snapshotBuiltAt)}</strong>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );

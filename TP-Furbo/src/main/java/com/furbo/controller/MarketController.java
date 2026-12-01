@@ -2,7 +2,7 @@ package com.furbo.controller;
 
 import com.furbo.service.PriceProvider;
 import com.furbo.service.OrderService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,15 +26,16 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/market")
+@RequiredArgsConstructor
 public class MarketController {
 
-    @Autowired private PriceProvider priceProvider;
-    @Autowired private OrderService orderService;
-    @Autowired private SellOfferRepository sellOfferRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private PlayerRepository playerRepository;
-    @Autowired private PosicionPorJugadorRepository posicionRepository;
-    @Autowired private com.furbo.repository.PortfolioRepository portfolioRepository;
+    private final PriceProvider priceProvider;
+    private final OrderService orderService;
+    private final SellOfferRepository sellOfferRepository;
+    private final UserRepository userRepository;
+    private final PlayerRepository playerRepository;
+    private final PosicionPorJugadorRepository posicionRepository;
+    private final com.furbo.repository.PortfolioRepository portfolioRepository;
 
     @GetMapping("/price/{playerId}")
     public BigDecimal getPlayerPrice(@PathVariable Long playerId) {

@@ -10,26 +10,23 @@ import com.furbo.repository.PortfolioRepository;
 import com.furbo.repository.UserRepository;
 import com.furbo.security.JwtService;
 import com.furbo.security.PasswordHasher;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 public class AuthService {
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
-    @Autowired
-    private JwtService jwtService;
+    private final JwtService jwtService;
 
-    @Autowired
-    private PasswordHasher passwordHasher;
+    private final PasswordHasher passwordHasher;
 
-    @Autowired
-    private PortfolioRepository portfolioRepository;
+    private final PortfolioRepository portfolioRepository;
 
     @Transactional
     public void register(RegisterRequestDTO dto) {

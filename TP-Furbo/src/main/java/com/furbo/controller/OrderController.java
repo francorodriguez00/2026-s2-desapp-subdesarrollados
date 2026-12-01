@@ -5,7 +5,7 @@ import com.furbo.service.OrderService;
 import com.furbo.repository.UserRepository;
 import com.furbo.repository.OrderRepository;
 import com.furbo.repository.PlayerRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,12 +17,13 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/orders")
+@RequiredArgsConstructor
 public class OrderController {
 
-    @Autowired private OrderService orderService;
-    @Autowired private UserRepository userRepository;
-    @Autowired private OrderRepository orderRepository;
-    @Autowired private PlayerRepository playerRepository;
+    private final OrderService orderService;
+    private final UserRepository userRepository;
+    private final OrderRepository orderRepository;
+    private final PlayerRepository playerRepository;
 
     @PostMapping
     public ResponseEntity<?> createOrder(@RequestBody OrderRequest request, Principal principal) {
