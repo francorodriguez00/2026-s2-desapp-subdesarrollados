@@ -75,6 +75,90 @@ class WhoScoredScraperServiceTest {
     }
 
     @Test
+    void scrapeLeagues_launchesChromeAndSuccess() throws Exception {
+        int port = properties.cdpPort();
+        // version check fails -> launches Chrome
+        when(restTemplate.getForObject(eq("http://localhost:" + port + "/json/version"), eq(String.class))).thenThrow(new RuntimeException("Not running"));
+        // tab check succeeds
+        when(restTemplate.getForObject(eq("http://localhost:" + port + "/json"), eq(String.class))).thenReturn("[{\"url\": \"https://www.whoscored.com\"}]");
+
+        Process chromeProcess = mock(Process.class);
+        Process pyProcess = mock(Process.class);
+        when(pyProcess.getInputStream()).thenReturn(new ByteArrayInputStream("done".getBytes()));
+        when(pyProcess.waitFor(anyLong(), any())).thenReturn(true);
+        when(pyProcess.exitValue()).thenReturn(0);
+
+        doReturn(chromeProcess).when(processRunner).start(argThat(cmd -> cmd.contains("chrome")), any());
+        doReturn(pyProcess).when(processRunner).start(argThat(cmd -> cmd.contains("python")), any());
+
+        WhoScoredScraperService.ScraperResult result = scraperService.scrapeLeagues(null);
+        assertNotNull(result);
+        assertEquals(1, result.leaguesCount());
+        verify(processRunner).destroy(chromeProcess);
+    }
+
+    @Test
+    void scrapeLeagues_chromeTabNotReady_throwsException() throws Exception {
+        int port = properties.cdpPort();
+        when(restTemplate.getForObject(eq("http://localhost:" + port + "/json/version"), eq(String.class))).thenThrow(new RuntimeException("Not running"));
+        when(restTemplate.getForObject(eq("http://localhost:" + port + "/json"), eq(String.class))).thenReturn("[]");
+
+        Process chromeProcess = mock(Process.class);
+        doReturn(chromeProcess).when(processRunner).start(argThat(cmd -> cmd.contains("chrome")), any());
+
+        // use small timeout properties if possible or test timeout
+        assertThrows(RuntimeException.class, () -> scraperService.scrapeLeagues(msg -> {}));
+        verify(processRunner).destroy(chromeProcess);
+    }
+
+    @Test
+    void scrapeLeagues_pythonTimeout_throwsException() throws Exception {
+        when(restTemplate.getForObject(anyString(), eq(String.class))).thenReturn("{\"Browser\": \"Chrome\"}");
+        Process pyProcess = mock(Process.class);
+        when(pyProcess.getInputStream()).thenReturn(new ByteArrayInputStream("".getBytes()));
+        when(pyProcess.waitFor(anyLong(), any())).thenReturn(false);
+        doReturn(pyProcess).when(processRunner).start(any(), any());
+
+        assertThrows(RuntimeException.class, () -> scraperService.scrapeLeagues(msg -> {}));
+        verify(processRunner).destroy(pyProcess);
+    }
+
+    @Test
+    void scrapeLeagues_pythonNonZeroExitCode_throwsException() throws Exception {
+        when(restTemplate.getForObject(anyString(), eq(String.class))).thenReturn("{\"Browser\": \"Chrome\"}");
+        Process pyProcess = mock(Process.class);
+        when(pyProcess.getInputStream()).thenReturn(new ByteArrayInputStream("".getBytes()));
+        when(pyProcess.waitFor(anyLong(), any())).thenReturn(true);
+        when(pyProcess.exitValue()).thenReturn(1);
+        doReturn(pyProcess).when(processRunner).start(any(), any());
+
+        assertThrows(RuntimeException.class, () -> scraperService.scrapeLeagues(msg -> {}));
+    }
+
+    @Test
+    void cleanup_destroysLaunchedProcess() throws Exception {
+        int port = properties.cdpPort();
+        when(restTemplate.getForObject(eq("http://localhost:" + port + "/json/version"), eq(String.class))).thenThrow(new RuntimeException("Not running"));
+        when(restTemplate.getForObject(eq("http://localhost:" + port + "/json"), eq(String.class))).thenReturn("[{\"url\": \"https://www.whoscored.com\"}]");
+
+        Process chromeProcess = mock(Process.class);
+        Process pyProcess = mock(Process.class);
+        when(pyProcess.getInputStream()).thenReturn(new ByteArrayInputStream("done".getBytes()));
+        when(pyProcess.waitFor(anyLong(), any())).thenReturn(true);
+        when(pyProcess.exitValue()).thenReturn(0);
+
+        doReturn(chromeProcess).when(processRunner).start(argThat(cmd -> cmd.contains("chrome")), any());
+        doReturn(pyProcess).when(processRunner).start(argThat(cmd -> cmd.contains("python")), any());
+
+        // Run scrapeLeagues where chrome is launched and NOT reused (so reusedChrome = false, launchedChromeProcess is set)
+        scraperService.scrapeLeagues(null);
+
+        // Call cleanup
+        scraperService.cleanup();
+        verify(processRunner, atLeastOnce()).destroy(chromeProcess);
+    }
+
+    @Test
     void scrapeLeagues_throwsWhenLeaguesJsonNotFound() {
         try {
             Files.delete(tempDir.resolve("scraper").resolve("leagues.json"));
