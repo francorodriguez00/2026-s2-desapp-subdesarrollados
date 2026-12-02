@@ -51,32 +51,30 @@ public class MarketMoversService {
         List<CandidateOrder> candidateOrders = getCandidateOrders();
         List<MostTradedDTO> mostTraded = getMostTraded(periodDays);
 
-        Map<Long, List<CandidateOrder>> filteredByPlayer = candidateOrders.stream()
+        List<CandidateOrder> filteredOrders = candidateOrders.stream()
                 .filter(o -> userId == null || !o.userId().equals(userId))
-                .filter(o -> o.discountPercent().compareTo(threshold) >= 0)
-                .collect(Collectors.groupingBy(CandidateOrder::playerId));
+                .toList();
+
+        Map<PlayerPriceKey, List<CandidateOrder>> groupedByPlayerAndPrice = filteredOrders.stream()
+                .collect(Collectors.groupingBy(o -> new PlayerPriceKey(o.playerId(), o.price().stripTrailingZeros())));
 
         List<OpportunityDTO> opportunities = new ArrayList<>();
-        for (Map.Entry<Long, List<CandidateOrder>> entry : filteredByPlayer.entrySet()) {
-            Long playerId = entry.getKey();
+        for (Map.Entry<PlayerPriceKey, List<CandidateOrder>> entry : groupedByPlayerAndPrice.entrySet()) {
+            PlayerPriceKey key = entry.getKey();
+            Long playerId = key.playerId();
             List<CandidateOrder> orders = entry.getValue();
 
             Optional<BigDecimal> curPriceOpt = rankingService.getCurrentPrice(playerId);
             if (curPriceOpt.isEmpty()) continue;
             BigDecimal currentPrice = curPriceOpt.get();
 
-            BigDecimal bestAskPrice = orders.stream()
-                    .map(CandidateOrder::price)
-                    .min(BigDecimal::compareTo)
-                    .orElse(null);
-
-            if (bestAskPrice == null) continue;
+            BigDecimal askPrice = orders.get(0).price();
 
             int availableQuantity = orders.stream()
                     .mapToInt(CandidateOrder::quantityRemaining)
                     .sum();
 
-            BigDecimal discountPercent = currentPrice.subtract(bestAskPrice)
+            BigDecimal discountPercent = currentPrice.subtract(askPrice)
                     .divide(currentPrice, 4, RoundingMode.HALF_UP)
                     .multiply(BigDecimal.valueOf(100))
                     .setScale(2, RoundingMode.HALF_UP);
@@ -94,7 +92,7 @@ public class MarketMoversService {
                     player.getTeam(),
                     player.getLeague(),
                     currentPrice.setScale(2, RoundingMode.HALF_UP),
-                    bestAskPrice.setScale(2, RoundingMode.HALF_UP),
+                    askPrice.setScale(2, RoundingMode.HALF_UP),
                     discountPercent,
                     availableQuantity
             ));
@@ -103,6 +101,7 @@ public class MarketMoversService {
         int topSize = homeProperties.topSize();
         List<OpportunityDTO> sortedOpportunities = opportunities.stream()
                 .sorted(Comparator.comparing(OpportunityDTO::discountPercent, Comparator.reverseOrder())
+                        .thenComparing(OpportunityDTO::availableQuantity, Comparator.reverseOrder())
                         .thenComparing(OpportunityDTO::playerId))
                 .limit(topSize)
                 .collect(Collectors.toList());
@@ -182,5 +181,10 @@ public class MarketMoversService {
             BigDecimal price,
             int quantityRemaining,
             BigDecimal discountPercent
+    ) {}
+
+    private record PlayerPriceKey(
+            Long playerId,
+            BigDecimal normalizedPrice
     ) {}
 }
