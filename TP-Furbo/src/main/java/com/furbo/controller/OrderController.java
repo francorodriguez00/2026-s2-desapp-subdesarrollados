@@ -65,8 +65,8 @@ public class OrderController {
     @PostMapping("/buy")
     public ResponseEntity<?> buy(@RequestBody BuyRequest request, Principal principal) {
         Long userId = userRepository.findByEmail(principal.getName()).orElseThrow().getId();
-        orderService.buy(userId, request.playerId(), request.quantity());
-        return ResponseEntity.ok().build();
+        OrderService.OrderResultDTO result = orderService.buy(userId, request.playerId(), request.quantity());
+        return ResponseEntity.ok(result);
     }
 
     public record OrderRequest(

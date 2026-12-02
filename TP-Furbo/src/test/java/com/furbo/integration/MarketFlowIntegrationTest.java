@@ -54,16 +54,28 @@ class MarketFlowIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void comprarMasDeLoDisponible_haceRollbackCompleto() {
+    void comprarMasDeLoDisponible_ejecutaParcialmenteYCancelaElResto() {
         Player p = crearJugador();
         String email = usuarioConSaldo("1000000"); 
 
         var res = comprar(login(email), p, 101);
 
-        assertThat(res.getStatusCode().is4xxClientError()).isTrue();
-        assertThat(cantidadDe("admin@furbo.com", p)).isEqualTo(100);
-        assertThat(cantidadDe(email, p)).isZero();
-        assertThat(saldoDe(email)).isEqualByComparingTo("1000000");
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(cantidadDe("admin@furbo.com", p)).isEqualTo(0);
+        assertThat(cantidadDe(email, p)).isEqualTo(100);
+        assertThat(saldoDe(email)).isLessThan(new BigDecimal("1000000"));
+    }
+
+    @Test
+    void comprarSinStock_lanza422() {
+        Player p = crearJugador();
+        String email1 = usuarioConSaldo("1000000");
+        comprar(login(email1), p, 100);
+
+        String email2 = usuarioConSaldo("1000000");
+        var res = comprar(login(email2), p, 5);
+
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     @Test

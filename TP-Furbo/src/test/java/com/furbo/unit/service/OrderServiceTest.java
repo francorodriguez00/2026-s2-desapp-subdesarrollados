@@ -671,6 +671,72 @@ public class OrderServiceTest {
     }
 
     @Test
+    void buyMarket_partialStock_executesAvailableAndCancelsRest() {
+        User buyer = new User();
+        buyer.setId(1L);
+        buyer.setBalance(new BigDecimal("1000.00"));
+        buyer.setReservedBalance(BigDecimal.ZERO);
+
+        Portfolio buyerPortfolio = new Portfolio();
+        buyerPortfolio.setId(10L);
+        buyerPortfolio.setUser(buyer);
+
+        PosicionPorJugador buyerPos = new PosicionPorJugador();
+        buyerPos.setCantidad(0);
+        buyerPos.setReservedQuantity(0);
+
+        User superuser = new User();
+        superuser.setId(99L);
+        superuser.setIsSuperuser(true);
+        superuser.setBalance(new BigDecimal("500.00"));
+
+        Portfolio superuserPortfolio = new Portfolio();
+        superuserPortfolio.setId(990L);
+        superuserPortfolio.setUser(superuser);
+
+        PosicionPorJugador superuserPos = new PosicionPorJugador();
+        superuserPos.setCantidad(5);
+        superuserPos.setReservedQuantity(0);
+
+        when(priceProvider.getCurrentPrice(100L)).thenReturn(new BigDecimal("10.00"));
+        when(playerRepository.findByIdWithLock(100L)).thenReturn(Optional.of(new Player()));
+        when(userRepository.findByIsSuperuserTrue()).thenReturn(Optional.of(superuser));
+        when(portfolioRepository.findByUser(superuser)).thenReturn(Optional.of(superuserPortfolio));
+        when(posicionRepository.findByPortfolioIdAndPlayerId(990L, 100L)).thenReturn(Optional.of(superuserPos));
+        when(orderRepository.findOpenSellOrdersForPlayer(100L)).thenReturn(List.of());
+        when(orderRepository.findOpenSellOrdersForPlayerExcludingUser(100L, 1L)).thenReturn(List.of());
+
+        when(userRepository.findByIdWithLock(1L)).thenReturn(Optional.of(buyer));
+        when(userRepository.findByIdWithLock(99L)).thenReturn(Optional.of(superuser));
+        when(portfolioRepository.findByUserWithLock(buyer)).thenReturn(Optional.of(buyerPortfolio));
+        when(portfolioRepository.findByUserWithLock(superuser)).thenReturn(Optional.of(superuserPortfolio));
+        when(posicionRepository.findByPortfolioIdAndPlayerIdWithLock(10L, 100L))
+                .thenReturn(Optional.of(buyerPos));
+        when(posicionRepository.findByPortfolioIdAndPlayerIdWithLock(990L, 100L))
+                .thenReturn(Optional.of(superuserPos));
+
+        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
+            Order o = inv.getArgument(0);
+            if (o.getId() == null) o.setId(555L);
+            return o;
+        });
+        when(tradeRepository.save(any(Trade.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        OrderService.OrderResultDTO result = orderService.createOrder(
+                1L, 100L, Order.OrderSide.BUY, Order.OrderType.MARKET, null, 8
+        );
+
+        assertEquals(Order.OrderStatus.CANCELLED, result.estado());
+        assertEquals(8, result.cantidadPedida());
+        assertEquals(5, result.cantidadEjecutada());
+        assertEquals(3, result.cantidadNoEjecutada());
+        assertEquals(BigDecimal.ZERO.setScale(2), buyer.getReservedBalance().setScale(2));
+        assertEquals("Compraste 5 de 8. No hay mas tokens disponibles a precio de mercado; los 3 restantes se cancelaron.", result.motivo());
+        assertEquals(1, result.trades().size());
+        assertEquals(5, result.trades().get(0).getQuantity());
+    }
+
+    @Test
     void getOrderBook_calculatesOwnQuantityCorrectly() {
         Order buyOrder = createBookOrder(1L, Order.OrderSide.BUY, "10.00", 3);
         buyOrder.setUserId(1L);
