@@ -6,13 +6,11 @@ import java.util.Comparator;
 import java.util.Map;
 import java.util.ArrayList;
 import com.furbo.model.Player;
-import com.furbo.model.Portfolio;
 import com.furbo.model.Transaction;
-import com.furbo.repository.PortfolioRepository;
 import com.furbo.repository.PlayerRepository;
 import com.furbo.repository.TransactionRepository;
 import com.furbo.repository.UserRepository;
-import com.furbo.service.PriceProvider;
+import com.furbo.service.PortfolioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -26,53 +24,14 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserController {
 
-    private final PortfolioRepository portfolioRepository;
+    private final PortfolioService portfolioService;
     private final TransactionRepository transactionRepository;
     private final UserRepository userRepository;
     private final PlayerRepository playerRepository;
-    private final PriceProvider priceProvider;
 
     @GetMapping("/portfolio")
     public PortfolioResponseDTO getPortfolio(Principal principal) {
-        com.furbo.model.User user = userRepository.findByEmail(principal.getName()).orElseThrow();
-        Portfolio portfolio = portfolioRepository.findByUser(user).orElseGet(() -> {
-            Portfolio p = new Portfolio();
-            p.setUser(user);
-            return portfolioRepository.save(p);
-        });
-
-        BigDecimal totalInvertido = BigDecimal.ZERO;
-        List<PortfolioResponseDTO.PositionDTO> posDTOs = portfolio.getPosiciones().stream()
-                .filter(p -> p.getCantidad() > 0)
-                .map(p -> {
-                    Player player = playerRepository.findById(p.getPlayerId()).orElse(new Player());
-                    BigDecimal price = priceProvider.getCurrentPrice(p.getPlayerId());
-                    
-                    // Cálculo de precio promedio de compra
-                    List<Transaction> compras = transactionRepository.findByBuyerIdAndPlayerId(user.getId(), p.getPlayerId());
-                    BigDecimal totalInvertidoJugador = BigDecimal.ZERO;
-                    int cantidadComprada = 0;
-                    for (Transaction t : compras) {
-                        totalInvertidoJugador = totalInvertidoJugador.add(t.getUnitPrice().multiply(BigDecimal.valueOf(t.getQuantity())));
-                        cantidadComprada += t.getQuantity();
-                    }
-                    BigDecimal precioPromedio = cantidadComprada > 0 ? totalInvertidoJugador.divide(BigDecimal.valueOf(cantidadComprada), 2, java.math.RoundingMode.HALF_UP) : BigDecimal.ZERO;
-                    
-                    BigDecimal valorTotal = price.multiply(BigDecimal.valueOf(p.getCantidad()));
-                    BigDecimal porcentajeGanancia = BigDecimal.ZERO;
-                    if (precioPromedio.compareTo(BigDecimal.ZERO) > 0) {
-                        porcentajeGanancia = price.subtract(precioPromedio).divide(precioPromedio, 4, java.math.RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(100));
-                    }
-                    
-                    return new PortfolioResponseDTO.PositionDTO(p.getPlayerId(), player.getName(), p.getCantidad(), price, valorTotal, precioPromedio, porcentajeGanancia);
-                })
-                .collect(Collectors.toList());
-
-        for (PortfolioResponseDTO.PositionDTO pos : posDTOs) {
-            totalInvertido = totalInvertido.add(pos.getValorTotal());
-        }
-
-        return new PortfolioResponseDTO(posDTOs, user.getBalance(), totalInvertido, user.getName());
+        return portfolioService.getPortfolioForUserEmail(principal.getName());
     }
 
     @PostMapping("/credits/deposit")

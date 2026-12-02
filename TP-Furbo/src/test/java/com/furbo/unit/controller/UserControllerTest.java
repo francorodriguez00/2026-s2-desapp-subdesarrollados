@@ -3,14 +3,12 @@ package com.furbo.unit.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.furbo.controller.GlobalExceptionHandler;
 import com.furbo.controller.UserController;
-import com.furbo.model.Portfolio;
 import com.furbo.model.Transaction;
 import com.furbo.model.User;
-import com.furbo.repository.PortfolioRepository;
 import com.furbo.repository.PlayerRepository;
 import com.furbo.repository.TransactionRepository;
 import com.furbo.repository.UserRepository;
-import com.furbo.service.PriceProvider;
+import com.furbo.service.PortfolioService;
 import com.furbo.security.JwtAuthenticationFilter;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -43,11 +41,10 @@ public class UserControllerTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
 
-    @MockBean private PortfolioRepository portfolioRepository;
+    @MockBean private PortfolioService portfolioService;
     @MockBean private TransactionRepository transactionRepository;
     @MockBean private UserRepository userRepository;
     @MockBean private PlayerRepository playerRepository;
-    @MockBean private PriceProvider priceProvider;
 
     private static final Principal PRINCIPAL = () -> "test@furbo.com";
 
@@ -55,10 +52,7 @@ public class UserControllerTest {
     class PortfolioTests {
         @Test
         void getPortfolio_ExistingUser_Returns200() throws Exception {
-            User user = new User();
-            user.setEmail("test@furbo.com");
-            when(userRepository.findByEmail("test@furbo.com")).thenReturn(Optional.of(user));
-            when(portfolioRepository.findByUser(user)).thenReturn(Optional.of(new Portfolio()));
+            when(portfolioService.getPortfolioForUserEmail("test@furbo.com")).thenReturn(new com.furbo.adapter.dto.PortfolioResponseDTO());
 
             mockMvc.perform(get("/users/portfolio")
                     .principal(PRINCIPAL)
@@ -68,7 +62,7 @@ public class UserControllerTest {
 
         @Test
         void getPortfolio_NonExistingUser_Returns404() throws Exception {
-            when(userRepository.findByEmail("test@furbo.com")).thenReturn(Optional.empty());
+            when(portfolioService.getPortfolioForUserEmail("test@furbo.com")).thenThrow(new java.util.NoSuchElementException());
 
             mockMvc.perform(get("/users/portfolio")
                     .principal(PRINCIPAL))
