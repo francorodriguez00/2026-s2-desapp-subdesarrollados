@@ -22,6 +22,9 @@ import org.springframework.data.jpa.domain.Specification;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import java.util.Optional;
+import java.time.LocalDateTime;
+import com.furbo.exceptions.BusinessRuleException;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -151,5 +154,77 @@ class PlayerServiceTest {
         assertDoesNotThrow(() -> playerService.getPlayers(liga, "  Barcelona  ", null, null, pageable));
 
         verify(playerRepository).findAll(any(Specification.class), eq(pageable));
+    }
+
+    @Test
+    void getPlayer_found_returnsPlayer() {
+        Player player = Player.builder().id(1L).name("Messi").build();
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player));
+
+        Player result = playerService.getPlayer(1L);
+        assertEquals("Messi", result.getName());
+    }
+
+    @Test
+    void getPlayer_notFound_throwsException() {
+        when(playerRepository.findById(99L)).thenReturn(Optional.empty());
+        assertThrows(com.furbo.exceptions.NotFoundException.class, () -> playerService.getPlayer(99L));
+    }
+
+    @Test
+    void getPlayersCatalog_delegatesToRepository() {
+        when(playerRepository.findPlayersCatalog(anyString(), anyString(), anyString(), any(), any()))
+                .thenReturn(Page.empty());
+        Page<?> page = playerService.getPlayersCatalog("PL", "FW", "Messi", null, Pageable.unpaged());
+        assertNotNull(page);
+    }
+
+    @Test
+    void getPlayerQuotes_fromAfterTo_throwsBusinessRuleException() {
+        Player player = Player.builder().id(1L).build();
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player));
+
+        LocalDateTime from = LocalDateTime.now();
+        LocalDateTime to = from.minusDays(1);
+
+        assertThrows(BusinessRuleException.class, () -> playerService.getPlayerQuotes(1L, from, to));
+    }
+
+    @Test
+    void getPlayerQuotes_validDates_returnsQuotes() {
+        Player player = Player.builder().id(1L).build();
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player));
+        when(playerQuoteRepository.findByPlayerIdAndCalculatedAtBetweenOrderByCalculatedAtAscIdAsc(eq(1L), any(), any()))
+                .thenReturn(List.of());
+
+        List<?> quotes = playerService.getPlayerQuotes(1L, null, null);
+        assertNotNull(quotes);
+    }
+
+    @Test
+    void getPlayerStats_returnsStats() {
+        Player player = Player.builder().id(1L).build();
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player));
+        when(playerSeasonStatsRepository.findByPlayerIdOrderBySeasonIdDescMinsPlayedDesc(1L))
+                .thenReturn(List.of());
+
+        List<?> stats = playerService.getPlayerStats(1L);
+        assertNotNull(stats);
+    }
+
+    @Test
+    void fetch_rateLimitPersistent_addsErrorLeague() {
+        when(restTemplate.getForObject(anyString(), eq(CompetitionTeamsDTO.class)))
+                .thenThrow(org.springframework.web.client.HttpClientErrorException.TooManyRequests.create(
+                        org.springframework.http.HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", org.springframework.http.HttpHeaders.EMPTY, new byte[0], java.nio.charset.StandardCharsets.UTF_8
+                ));
+
+        PlayerService fastService = new PlayerService(
+                playerRepository, playerQuoteRepository, playerSeasonStatsRepository,
+                restTemplate, tokenService, eventPublisher, 0, 0
+        );
+
+        PlayerService.PlayerFetchResult result = fastService.fetchAndSavePlayers(msg -> {});
+        assertFalse(result.errorLeagues().isEmpty());
     }
 }

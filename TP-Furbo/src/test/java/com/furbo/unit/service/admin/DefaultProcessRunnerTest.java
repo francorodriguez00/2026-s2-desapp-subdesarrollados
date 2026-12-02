@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class DefaultProcessRunnerTest {
 
@@ -42,5 +43,16 @@ class DefaultProcessRunnerTest {
         processRunner.destroy(process);
         process.waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
         assertFalse(processRunner.isAlive(process));
+    }
+
+    @Test
+    void destroy_interrupted_setsInterruptFlag() throws Exception {
+        Process mockProcess = mock(Process.class);
+        when(mockProcess.isAlive()).thenReturn(true);
+        when(mockProcess.waitFor(anyLong(), any())).thenThrow(new InterruptedException("Interrupted"));
+
+        processRunner.destroy(mockProcess);
+        assertTrue(Thread.currentThread().isInterrupted());
+        Thread.interrupted(); // clear interrupted flag for other tests
     }
 }
