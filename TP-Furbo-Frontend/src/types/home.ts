@@ -27,7 +27,7 @@ export interface Opportunity {
   team: string;
   league: string;
   currentPrice: number;
-  bestAskPrice: number;
+  askPrice: number;
   discountPercent: number;
   availableQuantity: number;
 }

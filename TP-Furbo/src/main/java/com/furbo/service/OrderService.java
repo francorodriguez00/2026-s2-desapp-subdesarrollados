@@ -71,9 +71,6 @@ public class OrderService {
             if (totalStock == 0) {
                 throw new com.furbo.exceptions.BusinessRuleException("No hay stock disponible para comprar");
             }
-            if (quantity > totalStock) {
-                throw new com.furbo.exceptions.BusinessRuleException("La cantidad solicitada supera el stock disponible en el mercado");
-            }
             if (otherStock == 0) {
                 throw new com.furbo.exceptions.BusinessRuleException("No hay ofertas de otros usuarios para esa cantidad (" + ownStock + " tokens ofrecidos son tuyos)");
             }
@@ -144,7 +141,7 @@ public class OrderService {
                     releaseOrderReservation(order);
                     order.setStatus(Order.OrderStatus.CANCELLED);
                     orderRepository.save(order);
-                    motivo = String.format("Compraste %d de %d. No hay más tokens disponibles", cantidadEjecutada, quantity);
+                    motivo = String.format("Compraste %d de %d. No hay mas tokens disponibles a precio de mercado; los %d restantes se cancelaron.", cantidadEjecutada, quantity, cantidadNoEjecutada);
                 } else {
                     motivo = String.format("Compraste %d de %d con éxito", quantity, quantity);
                 }
@@ -171,8 +168,8 @@ public class OrderService {
     }
 
     @Transactional
-    public void buy(Long buyerId, Long playerId, int quantity) {
-        createOrder(buyerId, playerId, Order.OrderSide.BUY, Order.OrderType.MARKET, null, quantity);
+    public OrderResultDTO buy(Long buyerId, Long playerId, int quantity) {
+        return createOrder(buyerId, playerId, Order.OrderSide.BUY, Order.OrderType.MARKET, null, quantity);
     }
 
     @Transactional

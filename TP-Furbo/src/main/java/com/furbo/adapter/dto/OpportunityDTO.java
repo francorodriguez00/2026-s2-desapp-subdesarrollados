@@ -8,7 +8,7 @@ public record OpportunityDTO(
     String team,
     String league,
     BigDecimal currentPrice,
-    BigDecimal bestAskPrice,
+    BigDecimal askPrice,
     BigDecimal discountPercent,
     int availableQuantity
 ) {}

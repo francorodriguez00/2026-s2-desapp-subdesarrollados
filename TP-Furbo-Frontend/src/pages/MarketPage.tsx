@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { getPlayers, getPlayerDetail } from '../api/playerService';
 import { createOrder } from '../api/orderService';
 import { getPrice, getOrderBook, getLastTrade } from '../api/marketService';
+import { getPortfolio } from '../api/userService';
+import type { Portfolio } from '../api/userService';
 import type { Player } from '../types/player';
 import type { OrderBook } from '../api/marketService';
 import { Pagination } from '../components/Pagination';
@@ -17,6 +19,7 @@ export default function MarketPage() {
   const [price, setPrice] = useState<number | null>(null);
   const [lastTrade, setLastTrade] = useState<number | null>(null);
   const [orderBook, setOrderBook] = useState<OrderBook | null>(null);
+  const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
   
   const [orderSide, setOrderSide] = useState<'BUY' | 'SELL'>('BUY');
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>('MARKET');
@@ -48,8 +51,10 @@ export default function MarketPage() {
   const commission = subtotal * 0.005;
   const total = orderSide === 'BUY' ? subtotal + commission : subtotal - commission;
   const totalOwnSellQuantity = orderBook?.sellLevels ? orderBook.sellLevels.reduce((acc, lvl) => acc + (lvl.ownQuantity || 0), 0) : 0;
+  const totalOwnBuyQuantity = orderBook?.buyLevels ? orderBook.buyLevels.reduce((acc, lvl) => acc + (lvl.ownQuantity || 0), 0) : 0;
 
   useEffect(() => {
+    getPortfolio().then(setPortfolio).catch(() => {});
     if (initialPlayerId) {
         getPlayerDetail(initialPlayerId).then(p => {
             setSelectedPlayer(p);
@@ -57,6 +62,9 @@ export default function MarketPage() {
         });
     }
   }, [initialPlayerId]);
+
+  const totalSellStock = orderBook?.sellLevels ? orderBook.sellLevels.reduce((acc, lvl) => acc + lvl.totalQuantity, 0) : 0;
+  const showStockWarning = orderSide === 'BUY' && orderType === 'MARKET' && quantity > totalSellStock && totalSellStock > 0;
 
   const fetchPlayers = async (search: string, pg: number) => {
     try {
@@ -116,6 +124,7 @@ export default function MarketPage() {
       });
       const successText = res?.motivo || 'Orden ejecutada / colocada con éxito';
       setMessage({ text: successText, type: 'success' });
+      getPortfolio().then(setPortfolio).catch(() => {});
       if (playerId) {
         getOrderBook(Number(playerId)).then(setOrderBook);
         getPrice(Number(playerId)).then(setPrice);
@@ -212,6 +221,7 @@ export default function MarketPage() {
 
           {price !== null && <p>Cotización de referencia: <strong>${price}</strong></p>}
           {lastTrade !== null && <p>Último precio operado: <strong>${lastTrade}</strong></p>}
+          {portfolio !== null && <p>Saldo disponible: <strong>${portfolio.saldoDisponible.toFixed(2)}</strong></p>}
           
           <form onSubmit={handleSubmitOrder} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', gap: '10px' }}>
@@ -263,6 +273,18 @@ export default function MarketPage() {
                     {totalOwnSellQuantity} de las ofertas más baratas son tuyas y se omitirán.
                 </div>
             )}
+
+            {orderSide === 'SELL' && totalOwnBuyQuantity > 0 && (
+                <div style={{ padding: '8px', backgroundColor: 'var(--color-warning-bg, #fef3c7)', color: 'var(--color-warning-text, #92400e)', borderRadius: '4px', fontSize: '13px' }}>
+                    {totalOwnBuyQuantity} de las ofertas más altas son tuyas y se omitirán.
+                </div>
+            )}
+
+            {showStockWarning && (
+                <div style={{ padding: '8px', backgroundColor: 'var(--color-warning-bg, #fef3c7)', color: 'var(--color-warning-text, #92400e)', borderRadius: '4px', fontSize: '13px' }}>
+                    Solo hay {totalSellStock} disponibles; se comprará lo que haya y el resto se cancelará.
+                </div>
+            )}
             
             <button className="btn btn-primary" type="submit" disabled={loading || !playerId}>
               {orderSide === 'BUY' ? 'Enviar Compra' : 'Enviar Venta'}
@@ -282,7 +304,13 @@ export default function MarketPage() {
                     <thead><tr><th className="numeric">Precio</th><th className="numeric">Cant</th></tr></thead>
                     <tbody>
                       {orderBook.buyLevels.map((lvl, idx) => (
-                        <tr key={idx}><td className="numeric">${lvl.price.toFixed(2)}</td><td className="numeric">{lvl.totalQuantity}</td></tr>
+                        <tr key={idx}>
+                          <td className="numeric">${lvl.price.toFixed(2)}</td>
+                          <td className="numeric">
+                            {lvl.totalQuantity}
+                            {(lvl.ownQuantity || 0) > 0 && <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #64748b)', marginLeft: '6px' }}>(tuyas: {lvl.ownQuantity})</span>}
+                          </td>
+                        </tr>
                       ))}
                       {orderBook.buyLevels.length === 0 && <tr><td colSpan={2} style={{textAlign:'center'}}>Sin ofertas</td></tr>}
                     </tbody>

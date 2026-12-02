@@ -26,9 +26,9 @@ public interface TradeRepository extends JpaRepository<Trade, Long> {
     @Query("SELECT SUM(t.price * t.quantity) FROM Trade t WHERE t.createdAt >= :since")
     BigDecimal sumVolumeByCreatedAtAfter(@Param("since") LocalDateTime since);
 
-    @Query("SELECT t.playerId, COUNT(t), SUM(t.quantity), SUM(t.price * t.quantity) FROM Trade t GROUP BY t.playerId ORDER BY SUM(t.price * t.quantity) DESC")
+    @Query("SELECT t.playerId, COUNT(t), SUM(t.quantity), SUM(t.price * t.quantity) FROM Trade t GROUP BY t.playerId ORDER BY SUM(t.quantity) DESC, COUNT(t) DESC")
     List<Object[]> findTopTradedPlayers(Pageable pageable);
 
-    @Query("SELECT t.playerId, COUNT(t), SUM(t.quantity), SUM(t.price * t.quantity) FROM Trade t WHERE t.createdAt >= :since GROUP BY t.playerId ORDER BY SUM(t.price * t.quantity) DESC")
+    @Query("SELECT t.playerId, COUNT(t), SUM(t.quantity), SUM(t.price * t.quantity) FROM Trade t WHERE t.createdAt >= :since GROUP BY t.playerId ORDER BY SUM(t.quantity) DESC, COUNT(t) DESC")
     List<Object[]> findTopTradedPlayersSince(@Param("since") LocalDateTime since, Pageable pageable);
 }
