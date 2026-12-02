@@ -76,7 +76,7 @@ export const MarketCard: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {opportunities.map((opp: Opportunity) => (
                   <div
-                    key={opp.playerId}
+                    key={`${opp.playerId}-${opp.askPrice}`}
                     style={{ padding: '8px', background: 'var(--color-bg)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', fontSize: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
                   >
                     <div>
@@ -87,11 +87,11 @@ export const MarketCard: React.FC = () => {
                         <span style={{ color: 'var(--color-text-muted)', marginLeft: '6px' }}>({opp.team})</span>
                       </div>
                       <div style={{ marginTop: '2px' }}>
-                        {opp.bestAskPrice.toFixed(2)} en vez de {opp.currentPrice.toFixed(2)} créditos{' '}
+                        {opp.askPrice.toFixed(2)} en vez de {opp.currentPrice.toFixed(2)} créditos{' '}
                         <span style={{ color: 'var(--color-positive)', fontWeight: 'bold' }}>(-{opp.discountPercent.toFixed(2)}%)</span>
                       </div>
                       <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                        {opp.availableQuantity} tokens disponibles
+                        {opp.availableQuantity === 1 ? '1 token disponible' : `${opp.availableQuantity} tokens disponibles`}
                       </div>
                     </div>
                     <Link to={`/market?playerId=${opp.playerId}`} className="btn btn-primary" style={{ fontSize: '12px', padding: '4px 8px', textDecoration: 'none', whiteSpace: 'nowrap' }}>
