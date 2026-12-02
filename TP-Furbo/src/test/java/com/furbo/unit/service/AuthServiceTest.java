@@ -120,4 +120,44 @@ public class AuthServiceTest {
 
         verifyNoInteractions(passwordHasher, jwtService);
     }
+
+    @Test
+    void refresh_nullHeader_throwsBusinessRuleException() {
+        assertThrows(com.furbo.exceptions.BusinessRuleException.class, () -> authService.refresh(null));
+    }
+
+    @Test
+    void refresh_invalidHeader_throwsBusinessRuleException() {
+        assertThrows(com.furbo.exceptions.BusinessRuleException.class, () -> authService.refresh("Basic token"));
+    }
+
+    @Test
+    void refresh_invalidToken_throwsBusinessRuleException() {
+        when(jwtService.validateToken("invalidToken")).thenReturn(false);
+        assertThrows(com.furbo.exceptions.BusinessRuleException.class, () -> authService.refresh("Bearer invalidToken"));
+    }
+
+    @Test
+    void refresh_userNotFound_throwsNotFoundException() {
+        when(jwtService.validateToken("validToken")).thenReturn(true);
+        when(jwtService.getEmailFromToken("validToken")).thenReturn("unknown@furbo.com");
+        when(userRepository.findByEmail("unknown@furbo.com")).thenReturn(Optional.empty());
+
+        assertThrows(com.furbo.exceptions.NotFoundException.class, () -> authService.refresh("Bearer validToken"));
+    }
+
+    @Test
+    void refresh_success_returnsNewToken() {
+        when(jwtService.validateToken("validToken")).thenReturn(true);
+        when(jwtService.getEmailFromToken("validToken")).thenReturn(user.getEmail());
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(jwtService.refreshToken("validToken")).thenReturn("newToken");
+
+        com.furbo.adapter.dto.LoginResponseDTO response = authService.refresh("Bearer validToken");
+
+        assertEquals("newToken", response.getToken());
+        assertEquals(user.getName(), response.getName());
+        assertEquals(user.getEmail(), response.getEmail());
+        assertTrue(response.getIsSuperuser());
+    }
 }

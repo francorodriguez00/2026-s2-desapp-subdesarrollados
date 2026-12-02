@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.fail;
 
 @AutoConfigureObservability
 class SecurityIntegrationTest extends BaseIntegrationTest {
@@ -67,5 +68,21 @@ class SecurityIntegrationTest extends BaseIntegrationTest {
                 new HttpEntity<>(null, bearer(token)), String.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(res.getBody()).contains("jvm_memory");
+    }
+
+    @Test
+    void login_yRefresh_permiteAccesoConNuevoToken() {
+        String token = login(registrarUsuario());
+
+        var refreshRes = rest.exchange("/auth/refresh", HttpMethod.POST,
+                new HttpEntity<>(bearer(token)), com.furbo.adapter.dto.LoginResponseDTO.class);
+        assertThat(refreshRes.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(refreshRes.getBody()).isNotNull();
+        String newToken = refreshRes.getBody().getToken();
+        assertThat(newToken).isNotNull();
+
+        var portfolioRes = rest.exchange("/users/portfolio", HttpMethod.GET,
+                new HttpEntity<>(bearer(newToken)), String.class);
+        assertThat(portfolioRes.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 }
