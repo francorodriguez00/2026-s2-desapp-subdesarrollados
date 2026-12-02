@@ -75,4 +75,43 @@ public class AdminJobControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Ya hay un proceso en curso"));
     }
+
+    @Test
+    void footballData_iniciaProceso_devuelve202() throws Exception {
+        AdminJobDTO jobDTO = new AdminJobDTO(
+            "124", JobType.FOOTBALL_DATA, "Traer datos", JobStatus.RUNNING,
+            LocalDateTime.now(), null, List.of()
+        );
+        when(adminJobService.startJob(JobType.FOOTBALL_DATA)).thenReturn(jobDTO);
+
+        mockMvc.perform(post("/admin/jobs/football-data"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.id").value("124"));
+    }
+
+    @Test
+    void whoscored_iniciaProceso_devuelve202() throws Exception {
+        AdminJobDTO jobDTO = new AdminJobDTO(
+            "125", JobType.WHOSCORED, "Scraping WhoScored", JobStatus.RUNNING,
+            LocalDateTime.now(), null, List.of()
+        );
+        when(adminJobService.startJob(JobType.WHOSCORED)).thenReturn(jobDTO);
+
+        mockMvc.perform(post("/admin/jobs/whoscored"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.id").value("125"));
+    }
+
+    @Test
+    void whoscoredImport_iniciaProceso_devuelve202() throws Exception {
+        AdminJobDTO jobDTO = new AdminJobDTO(
+            "126", JobType.WHOSCORED_IMPORT, "Importar WhoScored", JobStatus.RUNNING,
+            LocalDateTime.now(), null, List.of()
+        );
+        when(adminJobService.startJob(JobType.WHOSCORED_IMPORT)).thenReturn(jobDTO);
+
+        mockMvc.perform(post("/admin/jobs/whoscored-import"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.id").value("126"));
+    }
 }

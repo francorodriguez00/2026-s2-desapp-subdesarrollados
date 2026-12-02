@@ -69,4 +69,28 @@ class ValuationAdminControllerTest {
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.id").value("1"));
     }
+
+    @Test
+    void activate_withoutVersion_returns200() throws Exception {
+        mockMvc.perform(put("/valuation/active")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"strategyCode\": \"CONSISTENCY\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void activate_withVersion_returns200() throws Exception {
+        mockMvc.perform(put("/valuation/active")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"strategyCode\": \"CONSISTENCY\", \"version\": 1}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void updateStrategy_returns200() throws Exception {
+        mockMvc.perform(put("/valuation/strategies/CONSISTENCY")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+                .andExpect(status().isOk());
+    }
 }

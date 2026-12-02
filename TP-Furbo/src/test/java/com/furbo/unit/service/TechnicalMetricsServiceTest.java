@@ -67,11 +67,21 @@ public class TechnicalMetricsServiceTest {
                 .register(meterRegistry);
         errorTimer.record(Duration.ofMillis(300));
 
+        // Server error timer
+        Timer serverErrorTimer = Timer.builder("http.server.requests")
+                .tag("method", "GET")
+                .tag("uri", "/players")
+                .tag("status", "500")
+                .tag("outcome", "SERVER_ERROR")
+                .register(meterRegistry);
+        serverErrorTimer.record(Duration.ofMillis(400));
+
         TechnicalMetricsDTO metrics = technicalMetricsService.getTechnicalMetrics();
 
-        assertEquals(3, metrics.totalRequests()); // 2 normal + 1 error (actuator excluded)
+        assertEquals(4, metrics.totalRequests()); // 2 normal + 1 client error + 1 server error
         assertEquals(1, metrics.clientErrors());
-        assertEquals(0, metrics.serverErrors());
-        assertEquals(33.33, metrics.clientErrorRate(), 0.01);
+        assertEquals(1, metrics.serverErrors());
+        assertEquals(25.0, metrics.clientErrorRate(), 0.01);
+        assertEquals(25.0, metrics.serverErrorRate(), 0.01);
     }
 }

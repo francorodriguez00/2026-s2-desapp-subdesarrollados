@@ -34,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 type = FilterType.ASSIGNABLE_TYPE,
                 classes = JwtAuthenticationFilter.class))
 @AutoConfigureMockMvc(addFilters = false)
+@Import(GlobalExceptionHandler.class)
 public class AuthControllerTest {
 
     @Autowired private MockMvc mockMvc;
@@ -43,7 +44,6 @@ public class AuthControllerTest {
     @MockBean private UserService userService;
     @MockBean private JwtService jwtService;
     @MockBean private JwtAuthenticationFilter jwtAuthenticationFilter;
-    @MockBean private com.furbo.controller.GlobalExceptionHandler globalExceptionHandler;
 
     @Nested
     class Register {
@@ -89,6 +89,35 @@ public class AuthControllerTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.writeValueAsString(dto)))
                     .andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Nested
+    class Refresh {
+        @Test
+        void tokenValido_devuelve200() throws Exception {
+            when(authService.refresh(any())).thenReturn(new com.furbo.adapter.dto.LoginResponseDTO("new-token", "Test User", "test@furbo.com", true));
+
+            mockMvc.perform(post("/auth/refresh")
+                    .header("Authorization", "Bearer valid-token"))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        void tokenInvalido_devuelve422() throws Exception {
+            when(authService.refresh(any())).thenThrow(new com.furbo.exceptions.BusinessRuleException("Token inválido o expirado"));
+
+            mockMvc.perform(post("/auth/refresh")
+                    .header("Authorization", "Bearer invalid-token"))
+                    .andExpect(status().isUnprocessableEntity());
+        }
+
+        @Test
+        void sinHeader_devuelve422() throws Exception {
+            when(authService.refresh(any())).thenThrow(new com.furbo.exceptions.BusinessRuleException("Token no proporcionado"));
+
+            mockMvc.perform(post("/auth/refresh"))
+                    .andExpect(status().isUnprocessableEntity());
         }
     }
 }
