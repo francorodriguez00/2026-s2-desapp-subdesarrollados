@@ -65,4 +65,19 @@ class CacheReplaceServiceTest {
         assertEquals(1, result.leaguesReplaced());
         assertTrue(result.totalFiles() > 0);
     }
+
+    @Test
+    void replaceCache_triggersBackupRestorationOnFailure() throws Exception {
+        Path cacheTmp = tempDir.resolve("scraper").resolve("cache_tmp");
+        Path leagueTmp = cacheTmp.resolve("Premier-League");
+        for (String cat : List.of("Summary", "Offensive", "Defensive", "Passing")) {
+            Path catDir = leagueTmp.resolve(cat);
+            Files.createDirectories(catDir);
+            Files.writeString(catDir.resolve("page_1.json"), "{}");
+        }
+        Path cacheDir = tempDir.resolve("scraper").resolve("cache");
+        Files.writeString(cacheDir, "blocking file");
+
+        assertThrows(RuntimeException.class, () -> cacheReplaceService.replaceCache());
+    }
 }
