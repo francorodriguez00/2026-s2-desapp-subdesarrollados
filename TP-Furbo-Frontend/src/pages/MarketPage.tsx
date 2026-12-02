@@ -51,6 +51,7 @@ export default function MarketPage() {
   const commission = subtotal * 0.005;
   const total = orderSide === 'BUY' ? subtotal + commission : subtotal - commission;
   const totalOwnSellQuantity = orderBook?.sellLevels ? orderBook.sellLevels.reduce((acc, lvl) => acc + (lvl.ownQuantity || 0), 0) : 0;
+  const totalOwnBuyQuantity = orderBook?.buyLevels ? orderBook.buyLevels.reduce((acc, lvl) => acc + (lvl.ownQuantity || 0), 0) : 0;
 
   useEffect(() => {
     getPortfolio().then(setPortfolio).catch(() => {});
@@ -273,6 +274,12 @@ export default function MarketPage() {
                 </div>
             )}
 
+            {orderSide === 'SELL' && totalOwnBuyQuantity > 0 && (
+                <div style={{ padding: '8px', backgroundColor: 'var(--color-warning-bg, #fef3c7)', color: 'var(--color-warning-text, #92400e)', borderRadius: '4px', fontSize: '13px' }}>
+                    {totalOwnBuyQuantity} de las ofertas más altas son tuyas y se omitirán.
+                </div>
+            )}
+
             {showStockWarning && (
                 <div style={{ padding: '8px', backgroundColor: 'var(--color-warning-bg, #fef3c7)', color: 'var(--color-warning-text, #92400e)', borderRadius: '4px', fontSize: '13px' }}>
                     Solo hay {totalSellStock} disponibles; se comprará lo que haya y el resto se cancelará.
@@ -297,7 +304,13 @@ export default function MarketPage() {
                     <thead><tr><th className="numeric">Precio</th><th className="numeric">Cant</th></tr></thead>
                     <tbody>
                       {orderBook.buyLevels.map((lvl, idx) => (
-                        <tr key={idx}><td className="numeric">${lvl.price.toFixed(2)}</td><td className="numeric">{lvl.totalQuantity}</td></tr>
+                        <tr key={idx}>
+                          <td className="numeric">${lvl.price.toFixed(2)}</td>
+                          <td className="numeric">
+                            {lvl.totalQuantity}
+                            {(lvl.ownQuantity || 0) > 0 && <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #64748b)', marginLeft: '6px' }}>(tuyas: {lvl.ownQuantity})</span>}
+                          </td>
+                        </tr>
                       ))}
                       {orderBook.buyLevels.length === 0 && <tr><td colSpan={2} style={{textAlign:'center'}}>Sin ofertas</td></tr>}
                     </tbody>
