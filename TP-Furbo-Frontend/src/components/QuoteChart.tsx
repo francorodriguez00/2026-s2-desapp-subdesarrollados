@@ -100,7 +100,7 @@ export const QuoteChart: React.FC<QuoteChartProps> = ({ quotes }) => {
               style={{ cursor: 'pointer' }}
             >
               <title>
-                {`Fecha: ${new Date(p.quote.calculatedAt).toLocaleString('es-AR')}\nPrecio: $${p.quote.price.toFixed(2)}\nEstrategia: ${p.quote.strategyCode} v${p.quote.strategyVersion}\nDisparador: ${p.quote.trigger}`}
+                {`Fecha: ${new Date(p.quote.calculatedAt).toLocaleDateString('es-AR')}\nPrecio: $${p.quote.price.toFixed(2)}\nEstrategia: ${p.quote.strategyCode} v${p.quote.strategyVersion}`}
               </title>
             </circle>
           </g>
