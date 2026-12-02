@@ -304,4 +304,41 @@ class MarketMoversServiceTest {
         assertEquals(1, dto.opportunities().size());
         assertEquals(2, dto.opportunities().get(0).availableQuantity());
     }
+
+    @Test
+    void getMarket_mostTradedSortingTieBreakers_sortsCorrectly() {
+        when(userService.findUserIdByEmail(any())).thenReturn(1L);
+        when(orderRepository.findOpenSellOrdersForOpportunities()).thenReturn(Collections.emptyList());
+
+        Object[] r10 = new Object[]{10L, 1L, 80L, BigDecimal.valueOf(100)};
+        Object[] r20 = new Object[]{20L, 8L, 8L, BigDecimal.valueOf(100)};
+        Object[] r30 = new Object[]{30L, 2L, 80L, BigDecimal.valueOf(10)};
+        Object[] r40 = new Object[]{40L, 2L, 80L, BigDecimal.valueOf(20)};
+        Object[] r50 = new Object[]{50L, 2L, 80L, BigDecimal.valueOf(20)};
+
+        when(tradeRepository.findTopTradedPlayersSince(any(), any())).thenReturn(List.of(r10, r20, r30, r40, r50));
+        when(playerRepository.findById(any())).thenAnswer(inv -> {
+            Long id = inv.getArgument(0);
+            return Optional.of(Player.builder().id(id).name("P" + id).team("T").league("MLS").position("FW").build());
+        });
+        when(rankingService.getCurrentPrice(any())).thenAnswer(inv -> {
+            Long id = inv.getArgument(0);
+            if (id == 10L) return Optional.of(BigDecimal.valueOf(10));
+            if (id == 20L) return Optional.of(BigDecimal.valueOf(10));
+            if (id == 30L) return Optional.of(BigDecimal.valueOf(10));
+            if (id == 40L) return Optional.of(BigDecimal.valueOf(20));
+            if (id == 50L) return Optional.of(BigDecimal.valueOf(20));
+            return Optional.of(BigDecimal.TEN);
+        });
+
+        MarketMoversDTO dto = marketMoversService.getMarket("test@furbo.com");
+
+        assertNotNull(dto);
+        assertEquals(5, dto.mostTraded().size());
+        assertEquals(40L, dto.mostTraded().get(0).playerId());
+        assertEquals(50L, dto.mostTraded().get(1).playerId());
+        assertEquals(30L, dto.mostTraded().get(2).playerId());
+        assertEquals(10L, dto.mostTraded().get(3).playerId());
+        assertEquals(20L, dto.mostTraded().get(4).playerId());
+    }
 }

@@ -107,6 +107,10 @@ public class MarketMoversService {
                 .collect(Collectors.toList());
 
         List<MostTradedDTO> limitedMostTraded = mostTraded.stream()
+                .sorted(Comparator.comparing(MostTradedDTO::tokensTraded, Comparator.reverseOrder())
+                        .thenComparing(MostTradedDTO::trades, Comparator.reverseOrder())
+                        .thenComparing(MostTradedDTO::currentPrice, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(MostTradedDTO::playerId))
                 .limit(topSize)
                 .collect(Collectors.toList());
 
