@@ -3,3 +3,7 @@ build/
 .idea/
 *.iml
 out/
+scraper/cache/
+logs/
+audit-ws.log
+
