@@ -93,7 +93,7 @@ public class UserController {
                 return t.getUnitPrice().multiply(BigDecimal.valueOf(t.getQuantity()));
             }).reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            BigDecimal totalCommission = txs.stream().map(Transaction::getCommission).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal totalCommission = txs.stream().map(t -> t.getCommission() != null ? t.getCommission() : BigDecimal.ZERO).reduce(BigDecimal.ZERO, BigDecimal::add);
 
             return new TransactionHistoryDTO(
                     entry.getKey(), pName, totalQty.intValue(), totalAmt, totalCommission, first.getCreatedAt(),
