@@ -104,6 +104,19 @@ class JwtServiceImplTest {
     }
 
     @Test
+    void validateToken_unsupportedJwtException_returnsFalse() {
+        // Plaintext JWT (2 parts) or similar that throws UnsupportedJwtException in jjwt
+        assertFalse(jwtService.validateToken("eyJhbGciOiJub25lIn0.eyJzdWIiOiJ0ZXN0In0."));
+    }
+
+    @Test
+    void validateToken_genericException_returnsFalse() {
+        // Passing something that causes a generic runtime exception during parse if possible,
+        // or testing validateToken with an extreme input
+        assertFalse(jwtService.validateToken("a.b.c.d"));
+    }
+
+    @Test
     void getClaims_returnsClaims() {
         String token = jwtService.generateToken("test@furbo.com");
         assertNotNull(jwtService.getClaims(token));

@@ -93,4 +93,14 @@ class ValuationAdminControllerTest {
                 .content("{}"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void updateStrategy_validationFails_returns422() throws Exception {
+        org.mockito.Mockito.doThrow(new com.furbo.exceptions.BusinessRuleException("Invalid")).when(validator).validate(any());
+
+        mockMvc.perform(put("/valuation/strategies/CONSISTENCY")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+                .andExpect(status().isUnprocessableEntity());
+    }
 }

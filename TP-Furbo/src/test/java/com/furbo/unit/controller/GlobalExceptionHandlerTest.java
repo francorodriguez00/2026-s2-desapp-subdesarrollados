@@ -13,6 +13,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.NoSuchElementException;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -107,6 +111,17 @@ class GlobalExceptionHandlerTest {
     void handleNoSuchElement() {
         ResponseEntity<ErrorResponseDTO> res = exceptionHandler.handle(new NoSuchElementException("No elemento"));
         assertEquals(404, res.getStatusCode().value());
+    }
+
+    @Test
+    void handleValidation() {
+        BindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "target");
+        bindingResult.addError(new FieldError("target", "email", "must not be blank"));
+        MethodArgumentNotValidException ex = new MethodArgumentNotValidException(null, bindingResult);
+        ResponseEntity<ErrorResponseDTO> res = exceptionHandler.handleValidation(ex);
+        assertEquals(400, res.getStatusCode().value());
+        assertEquals("Error de validación", res.getBody().message());
+        assertTrue(res.getBody().details().contains("email: must not be blank"));
     }
 
     @Test
